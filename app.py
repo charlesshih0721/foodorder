@@ -446,16 +446,23 @@ def dashboard():  # 後台函式
     key = os.environ.get("ADMIN_KEY", "demo")  # 讀取後台密碼，預設 demo
     if request.args.get("key") != key:  # 網址 ?key= 與密碼不符
         abort(403)  # 回傳 403 禁止存取
+    f = {k: request.args.get(k, "").strip() for k in ("field", "q", "from", "to", "min", "max")}  # 讀取網址上的篩選條件
+    filtering = f["field"] in db.ORDER_SEARCH_FIELDS  # 是否有選擇篩選欄位
+    orders = db.search_orders(f["field"], f["q"], f["from"], f["to"], f["min"], f["max"]) if filtering else None  # 有篩選才查詢
     code_blocks = [  # 要在後台顯示的 Python 程式碼（Python 直接讀取自己的原始碼）
         {"title": "app.py → dashboard()：處理 /dashboard 網址、產生這個頁面", "lines": code_lines(dashboard)},  # 本函式
         {"title": "db.py → stats()：用 SQL 從資料庫算出統計數字", "lines": code_lines(db.stats)},  # 統計函式
         {"title": "db.py → list_members()：用 SQL 列出會員清單", "lines": code_lines(db.list_members)},  # 會員清單函式
+        {"title": "db.py → search_orders()：依下拉選單的欄位篩選訂單", "lines": code_lines(db.search_orders)},  # 訂單篩選函式
         {"title": "app.py → record_request()：每個請求完成後寫入下方的執行紀錄", "lines": code_lines(record_request)},  # 紀錄函式
     ]  # 清單結束
     return render_template("dashboard.html", s=db.stats(), restaurants=RESTAURANTS,  # 用 Jinja2 樣板產生後台網頁，填入統計資料
                            database="PostgreSQL" if db.IS_PG else "SQLite",  # 顯示目前使用的資料庫種類
                            code_blocks=code_blocks, request_log=list(REQUEST_LOG),  # 傳入程式碼與最近的請求紀錄
-                           members=db.list_members())  # 傳入會員清單（點「會員人數」卡片時顯示）
+                           members=db.list_members(),  # 傳入會員清單（點「會員人數」卡片時顯示）
+                           orders=orders if filtering else db.search_orders(limit=20),  # 訂單表：有篩選顯示結果，沒有就顯示最新 20 筆
+                           filtering=filtering, f=f, search_fields=db.ORDER_SEARCH_FIELDS,  # 篩選狀態、目前條件、下拉選單選項
+                           admin_key=request.args.get("key", ""))  # 後台密碼（篩選表單送出時要帶著）
 
 
 IMAGE_DIR = os.path.join(BASE_DIR, "static", "images")  # 自備圖片資料夾：static/images

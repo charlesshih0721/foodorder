@@ -35,6 +35,23 @@
     .card-btn[aria-expanded="true"] { border-color: #06C167; }
     .card-hint { display: block; margin-top: 6px; font-size: 12px; color: #047857; font-weight: 700; }
     #members-panel[hidden] { display: none; }
+    /* 訂單篩選列 */
+    .filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 12px; padding: 14px 16px;
+              background: #fff; border: 1px solid #e5e5e5; border-radius: 16px; }
+    .filter label span, .f-range label span { display: block; font-size: 12px; font-weight: 700; color: #525252; margin-bottom: 4px; }
+    .filter select, .filter input { font: 16px system-ui, "Noto Sans TC", sans-serif; padding: 8px 10px; min-height: 42px;
+              border: 1px solid #d4d4d4; border-radius: 10px; background: #fff; }
+    .filter select:focus-visible, .filter input:focus-visible { outline: 3px solid #06C167; outline-offset: 1px; }
+    .filter input[type=search] { min-width: 220px; }
+    .filter input[type=number] { width: 130px; }
+    .f-range { display: flex; align-items: flex-end; gap: 8px; }
+    .f-sep { padding-bottom: 10px; color: #737373; font-weight: 700; }
+    .f-input[hidden] { display: none; }
+    .f-actions { display: flex; align-items: center; gap: 12px; }
+    .f-btn { min-height: 42px; padding: 0 20px; border: 0; border-radius: 99px; background: #0a0a0a; color: #fff;
+             font: 700 14px system-ui, "Noto Sans TC", sans-serif; cursor: pointer; }
+    .f-btn:focus-visible { outline: 3px solid #06C167; outline-offset: 2px; }
+    .f-clear { font-size: 13px; font-weight: 700; color: #737373; }
     #code-panel[hidden] { display: none; }
     .code-box { background: #0d1117; color: #e6edf3; border-radius: 16px; margin-top: 16px; overflow: hidden; }
     .code-box h3 { margin: 0; padding: 12px 16px; font-size: 14px; background: #161b22; color: #7ee787; border-bottom: 1px solid #30363d; }
@@ -124,21 +141,75 @@
       {% endfor %}
     </section>
 
-    <h2 style="margin-top:28px">最新 20 筆訂單</h2>
+    <h2 style="margin-top:28px">{% if filtering %}訂單篩選結果（{{ orders|length }} 筆）{% else %}最新 20 筆訂單{% endif %}</h2>
+
+    <!-- 訂單篩選：先用下拉選單選欄位，再輸入條件（由 Python 的 db.search_orders() 查詢資料庫） -->
+    <form id="order-filter" method="get" action="/dashboard" class="filter">
+      <input type="hidden" name="key" value="{{ admin_key }}" />
+      <label class="f-field">
+        <span>篩選欄位</span>
+        <select id="f-field" name="field">
+          <option value="">— 請選擇 —</option>
+          {% for k, label in search_fields.items() %}
+          <option value="{{ k }}" {% if f.field == k %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="f-input" data-for="order_id member items">
+        <span id="f-q-label">關鍵字</span>
+        <input id="f-q-text" name="q" type="search" value="{{ f.q if f.field in ('order_id', 'member', 'items') else '' }}" placeholder="輸入要搜尋的文字" />
+      </label>
+
+      <label class="f-input" data-for="mode">
+        <span>方式</span>
+        <select name="q" id="f-q-mode">
+          <option value="delivery" {% if f.field == 'mode' and f.q == 'delivery' %}selected{% endif %}>外送</option>
+          <option value="pickup" {% if f.field == 'mode' and f.q == 'pickup' %}selected{% endif %}>自取</option>
+        </select>
+      </label>
+
+      <label class="f-input" data-for="status">
+        <span>狀態</span>
+        <select name="q" id="f-q-status">
+          {% for n, label in [(0, "已接單"), (1, "製作中"), (2, "配送中"), (3, "已完成")] %}
+          <option value="{{ n }}" {% if f.field == 'status' and f.q == n|string %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <div class="f-input f-range" data-for="date">
+        <label><span>開始日期</span><input name="from" type="date" value="{{ f['from'] }}" onclick="try{this.showPicker()}catch(e){}" /></label>
+        <span class="f-sep">～</span>
+        <label><span>結束日期</span><input name="to" type="date" value="{{ f.to }}" onclick="try{this.showPicker()}catch(e){}" /></label>
+      </div>
+
+      <div class="f-input f-range" data-for="amount">
+        <label><span>最低金額</span><input name="min" type="number" min="0" step="1" inputmode="numeric" value="{{ f.min }}" placeholder="例如 100" /></label>
+        <span class="f-sep">～</span>
+        <label><span>最高金額</span><input name="max" type="number" min="0" step="1" inputmode="numeric" value="{{ f.max }}" placeholder="例如 500" /></label>
+      </div>
+
+      <div class="f-actions">
+        <button type="submit" class="f-btn">篩選</button>
+        {% if filtering %}<a class="f-clear" href="/dashboard?key={{ admin_key|urlencode }}">清除篩選</a>{% endif %}
+      </div>
+    </form>
+
     <table>
-      <tr><th>訂單編號</th><th>時間</th><th>會員</th><th>餐點</th><th>方式</th><th>狀態</th><th>金額</th></tr>
-      {% for o in s.recent %}
+      <tr><th>訂單編號</th><th>時間</th><th>會員</th><th>餐點</th><th>方式</th><th>狀態</th><th style="text-align:right">金額</th></tr>
+      {% for o in orders %}
       <tr>
         <td style="font-family:monospace">{{ o.order_id }}{% if o.order_id.startswith("ORD-DEMO") %}<br><span class="tag" style="background:#fef3c7;color:#92400e">示範資料</span>{% endif %}</td>
         <td>{{ o.created_at }}</td>
-        <td>{{ o.uid[:14] }}</td>
+        <td>{{ o.member_name or o.uid[:14] }}<br><span class="hint" style="font-size:12px">{{ o.uid[:14] }}</span></td>
         <td>{% for it in o["items"] %}{{ it.name }} ×{{ it.qty }}<br>{% endfor %}</td>
         <td>{{ "自取" if o.delivery_mode == "pickup" else "外送" }}</td>
         <td><span class="tag">{{ ["已接單","製作中","配送中","已完成"][o.status_index] }}</span></td>
-        <td><b>${{ o.total }}</b></td>
+        <td style="text-align:right;white-space:nowrap"><b>${{ "{:,}".format(o.total) }}</b></td>
       </tr>
       {% else %}
-      <tr><td colspan="7">目前還沒有訂單</td></tr>
+      <tr><td colspan="7">{% if filtering %}沒有符合條件的訂單{% else %}目前還沒有訂單{% endif %}</td></tr>
       {% endfor %}
     </table>
   </main>
@@ -182,8 +253,30 @@
       applyMembers(showMembers);
     });
 
-    // 每 10 秒重新向 Python 取得最新資料（保留捲動位置）
+    // 訂單篩選：依下拉選單顯示對應的輸入欄位（文字 / 選項 / 日期區間 / 金額區間）
+    const fField = document.getElementById("f-field");
+    const qLabel = document.getElementById("f-q-label");
+    const qLabels = { order_id: "訂單編號（可輸入一部分）", member: "會員名稱或帳號", items: "餐點名稱" };
+    const showFilterInputs = () => {
+      const v = fField.value;
+      document.querySelectorAll("#order-filter .f-input").forEach(el => {
+        const on = v !== "" && el.dataset.for.split(" ").includes(v);
+        el.hidden = !on;
+        // 隱藏的欄位不送出，避免三個 name="q" 互相干擾
+        el.querySelectorAll("input, select").forEach(inp => { inp.disabled = !on; });
+      });
+      if (qLabels[v]) qLabel.textContent = qLabels[v];
+    };
+    fField.addEventListener("change", () => {
+      showFilterInputs();
+      const first = document.querySelector("#order-filter .f-input:not([hidden]) input, #order-filter .f-input:not([hidden]) select");
+      if (first) first.focus();
+    });
+    showFilterInputs();
+
+    // 每 10 秒重新向 Python 取得最新資料（保留捲動位置；正在輸入篩選條件時暫停）
     setInterval(() => {
+      if (document.getElementById("order-filter").contains(document.activeElement)) return;
       try { sessionStorage.setItem("foodorder_dash_scroll", String(window.scrollY)); } catch {}
       location.reload();
     }, 10000);

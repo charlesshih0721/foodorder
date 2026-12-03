@@ -248,6 +248,63 @@ def stats():  # 定義函式：給 /dashboard 後台用的統計資料
     return {"users": users, "orders": orders["n"], "revenue": orders["revenue"], "recent": recent}  # 回傳統計結果
 
 
+ORDER_SEARCH_FIELDS = {  # 後台訂單篩選：下拉選單可以選的欄位
+    "order_id": "訂單編號", "date": "時間日期", "member": "會員", "items": "餐點",  # 文字、日期類欄位
+    "mode": "方式", "status": "狀態", "amount": "金額",  # 選項、數字類欄位
+}  # 字典結束
+
+
+def to_int(value):  # 定義函式：把文字轉成整數，空白或格式錯誤就回傳 None
+    try:  # 嘗試轉換
+        return int(str(value).strip())  # 去空白後轉成整數
+    except (TypeError, ValueError):  # 轉換失敗
+        return None  # 代表「沒有填」
+
+
+def search_orders(field="", keyword="", date_from="", date_to="", amount_min="", amount_max="", limit=100):  # 定義函式：依後台選的欄位篩選訂單
+    """後台訂單篩選。所有條件都用 ? 參數傳給資料庫，不直接把文字拼進 SQL（防止 SQL 注入攻擊）。"""
+    where, params = [], []  # where：SQL 條件；params：對應的參數值
+    kw = (keyword or "").strip()  # 去掉前後空白的關鍵字
+    if field == "order_id" and kw:  # 依訂單編號
+        where.append("LOWER(o.order_id) LIKE LOWER(?)")  # 不分大小寫的部分比對
+        params.append(f"%{kw}%")  # 前後加 % 代表「包含」
+    elif field == "member" and kw:  # 依會員（名稱或帳號）
+        where.append("(LOWER(u.display_name) LIKE LOWER(?) OR LOWER(o.uid) LIKE LOWER(?))")  # 比對名稱或帳號
+        params += [f"%{kw}%", f"%{kw}%"]  # 兩個 ? 各給一個值
+    elif field == "items" and kw:  # 依餐點名稱
+        where.append("LOWER(o.items) LIKE LOWER(?)")  # 餐點明細存成 JSON 文字，直接比對文字
+        params.append(f"%{kw}%")  # 包含關鍵字
+    elif field == "mode" and kw in ("delivery", "pickup"):  # 依方式（外送 / 自取）
+        where.append("o.delivery_mode = ?")  # 完全相等
+        params.append(kw)  # delivery 或 pickup
+    elif field == "status" and to_int(kw) in (0, 1, 2, 3):  # 依狀態（0～3）
+        where.append("o.status_index = ?")  # 完全相等
+        params.append(to_int(kw))  # 狀態編號
+    elif field == "date":  # 依時間日期（區間）
+        if date_from:  # 有填開始日期
+            where.append("SUBSTR(o.created_at, 1, 10) >= ?")  # 取「YYYY-MM-DD」部分比較
+            params.append(date_from)  # 開始日期
+        if date_to:  # 有填結束日期
+            where.append("SUBSTR(o.created_at, 1, 10) <= ?")  # 不晚於結束日期
+            params.append(date_to)  # 結束日期
+    elif field == "amount":  # 依金額（區間）
+        lo, hi = to_int(amount_min), to_int(amount_max)  # 最低、最高金額
+        if lo is not None and hi is not None and lo > hi:  # 填反了
+            lo, hi = hi, lo  # 自動對調
+        if lo is not None:  # 有填最低金額
+            where.append("o.total >= ?")  # 大於等於
+            params.append(lo)  # 最低金額
+        if hi is not None:  # 有填最高金額
+            where.append("o.total <= ?")  # 小於等於
+            params.append(hi)  # 最高金額
+    sql = ("SELECT o.*, u.display_name AS member_name FROM orders o "  # 查訂單，並帶出會員名稱
+           "LEFT JOIN users u ON u.uid = o.uid")  # 用 LEFT JOIN 接上會員表
+    if where:  # 有任何篩選條件
+        sql += " WHERE " + " AND ".join(where)  # 所有條件都要符合
+    sql += f" ORDER BY o.created_at DESC, o.order_id DESC LIMIT {int(limit)}"  # 新的在前，最多 limit 筆
+    return [row_to_order(r) for r in q(sql, params)]  # 執行查詢並轉成訂單物件
+
+
 def mask_email(email):  # 定義函式：把 Email 部分遮蔽，後台只顯示前兩個字（保護會員隱私）
     if not email or "@" not in email:  # 沒有 Email
         return ""  # 回傳空字串
