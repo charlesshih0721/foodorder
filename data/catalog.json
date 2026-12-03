@@ -820,22 +820,22 @@
     },
     {
      "id": "m1108",
-     "name": "星級白醬海鮮比薩",
+     "name": "法式海陸盛宴比薩",
      "category": "海陸奢華比薩",
      "price": 520,
      "allow_combo": true,
      "kiosk_preset": "ph_pizza_seafood",
-     "desc": "法式奶油白醬基底鋪滿鮮蝦、干貝與花枝，融合帕瑪森與莫札瑞拉起司",
+     "desc": "法式奶油白醬基底，鋪上嫩煎牛肉、鮮蝦、干貝與花枝，海陸雙享搭配帕瑪森與莫札瑞拉起司",
      "img": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=400&q=80"
     },
     {
      "id": "m1109",
-     "name": "德國農夫香腸比薩",
+     "name": "松露干貝鮮蝦起司比薩",
      "category": "海陸奢華比薩",
      "price": 490,
      "allow_combo": true,
-     "kiosk_preset": "ph_pizza_meat",
-     "desc": "煙燻德式香腸切片搭配培根、馬鈴薯丁與濃郁切達起司醬，歐式豪邁風味",
+     "kiosk_preset": "ph_pizza_seafood",
+     "desc": "黑松露醬基底搭配鮮甜干貝與彈牙鮮蝦，覆上雙重起司烘烤，香氣濃郁奢華",
      "img": "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=400&q=80"
     },
     {
