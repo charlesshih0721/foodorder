@@ -3,7 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="refresh" content="10" />
   <title>美味快點｜Python 後台統計</title>
   <link rel="icon" href="/icons/favicon-32.png" />
   <style>
@@ -18,6 +17,28 @@
     th, td { padding: 10px 12px; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
     th { background: #fafafa; font-size: 12px; color: #737373; }
     .tag { display: inline-block; padding: 2px 8px; border-radius: 99px; background: #ecfdf5; color: #047857; font-size: 12px; font-weight: 700; }
+
+    /* 顯示程式碼：開關按鈕與面板 */
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+    .toggle { display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 99px; border: 1px solid #d4d4d4;
+              background: #fff; font: 700 14px system-ui, "Noto Sans TC", sans-serif; cursor: pointer; min-height: 44px; }
+    .toggle:focus-visible { outline: 3px solid #06C167; outline-offset: 2px; }
+    .switch { width: 38px; height: 22px; border-radius: 99px; background: #d4d4d4; position: relative; transition: background .2s; }
+    .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .2s; }
+    .toggle[aria-pressed="true"] .switch { background: #06C167; }
+    .toggle[aria-pressed="true"] .switch::after { left: 19px; }
+    .hint { font-size: 13px; color: #737373; }
+    #code-panel { margin-top: 20px; }
+    #code-panel[hidden] { display: none; }
+    .code-box { background: #0d1117; color: #e6edf3; border-radius: 16px; margin-top: 16px; overflow: hidden; }
+    .code-box h3 { margin: 0; padding: 12px 16px; font-size: 14px; background: #161b22; color: #7ee787; border-bottom: 1px solid #30363d; }
+    .code-box pre { margin: 0; padding: 12px 0; overflow-x: auto; font: 13px/1.6 Consolas, "Cascadia Code", monospace; }
+    .ln { display: inline-block; width: 4em; padding-right: 12px; text-align: right; color: #6e7681; user-select: none; }
+    .cm { color: #8b949e; }
+    .log td.mono { font-family: Consolas, monospace; font-size: 13px; }
+    .m-GET { color: #0969da; } .m-POST { color: #1a7f37; } .m-PATCH { color: #9a6700; }
+    .s-ok { color: #1a7f37; font-weight: 700; } .s-bad { color: #cf222e; font-weight: 700; }
+    @media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
   </style>
 </head>
 <body>
@@ -33,6 +54,45 @@
       <div class="card">累計營業額<b>${{ "{:,}".format(s.revenue) }}</b></div>
       <div class="card">合作餐廳<b>{{ restaurants|length }}</b></div>
     </div>
+
+    <!-- 顯示 Python 執行的程式碼：開啟 / 關閉 -->
+    <div class="toolbar">
+      <button id="code-toggle" class="toggle" type="button" aria-pressed="false" aria-controls="code-panel">
+        <span class="switch" aria-hidden="true"></span>
+        <span id="code-toggle-label">顯示 Python 執行的程式碼</span>
+      </button>
+      <span class="hint">開啟後可看到產生此頁的 Python 原始碼，以及 Python 最近處理的每一個請求</span>
+    </div>
+
+    <section id="code-panel" hidden>
+      <h2 style="margin:8px 0 0">Python 最近處理的請求</h2>
+      <p class="hint" style="margin:4px 0 0">在網站上登入、加購物車、結帳…這裡就會多一筆；每一筆都由下表中的 Python 函式負責處理。</p>
+      <table class="log">
+        <tr><th>時間</th><th>請求</th><th>處理的 Python 函式</th><th>還用到</th><th>結果</th><th>耗時</th></tr>
+        {% for r in request_log %}
+        <tr>
+          <td class="mono">{{ r.time }}</td>
+          <td class="mono"><b class="m-{{ r.method }}">{{ r.method }}</b> {{ r.path }}</td>
+          <td class="mono">{{ r.file }} → <b>{{ r.func }}</b></td>
+          <td>{{ r.helpers }}</td>
+          <td class="mono {{ 's-ok' if r.status < 400 else 's-bad' }}">{{ r.status }}</td>
+          <td class="mono">{{ r.ms }} ms</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6">目前還沒有紀錄，去網站上操作看看</td></tr>
+        {% endfor %}
+      </table>
+
+      <h2 style="margin:28px 0 0">產生此頁的 Python 程式碼</h2>
+      <p class="hint" style="margin:4px 0 0">以下程式碼是 Python 用 inspect 模組即時讀出的真實原始碼，左邊為檔案中的行號。</p>
+      {% for block in code_blocks %}
+      <div class="code-box">
+        <h3>{{ block.title }}</h3>
+<pre>{% for l in block.lines %}<span class="ln">{{ l.no }}</span>{{ l.code }}{% if l.comment %}  <span class="cm"># {{ l.comment }}</span>{% endif %}
+{% endfor %}</pre>
+      </div>
+      {% endfor %}
+    </section>
 
     <h2 style="margin-top:28px">最新 20 筆訂單</h2>
     <table>
@@ -52,5 +112,37 @@
       {% endfor %}
     </table>
   </main>
+
+  <script>
+  {
+    // 開關狀態記在瀏覽器裡，每 10 秒自動更新頁面後仍維持開啟或關閉
+    const KEY = "foodorder_dashboard_show_code";
+    const btn = document.getElementById("code-toggle");
+    const panel = document.getElementById("code-panel");
+    const label = document.getElementById("code-toggle-label");
+    const apply = (open) => {
+      panel.hidden = !open;
+      btn.setAttribute("aria-pressed", String(open));
+      label.textContent = open ? "隱藏 Python 執行的程式碼" : "顯示 Python 執行的程式碼";
+    };
+    let open = false;
+    try { open = localStorage.getItem(KEY) === "1"; } catch {}
+    apply(open);
+    btn.addEventListener("click", () => {
+      open = !open;
+      try { localStorage.setItem(KEY, open ? "1" : "0"); } catch {}
+      apply(open);
+    });
+    // 每 10 秒重新向 Python 取得最新資料（保留捲動位置）
+    setInterval(() => {
+      try { sessionStorage.setItem("foodorder_dash_scroll", String(window.scrollY)); } catch {}
+      location.reload();
+    }, 10000);
+    try {
+      const y = Number(sessionStorage.getItem("foodorder_dash_scroll") || 0);
+      if (y) window.scrollTo(0, y);
+    } catch {}
+  }
+  </script>
 </body>
 </html>

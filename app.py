@@ -12,11 +12,13 @@ app.py ─ 美味快點 FoodOrder（Python Flask 主程式）
     Android APK ┘                        │
                                          └─→ Google 驗證伺服器（檢查 Google 登入）
 """
+import inspect  # 匯入 inspect：讓 Python 讀出自己的原始程式碼（後台「顯示程式碼」功能）
 import os  # 匯入 os：讀取環境變數（PORT、SECRET_KEY…）
 import random  # 匯入 random：產生訂單編號的隨機字元
 import re  # 匯入 re：用正規表示式檢查帳號、電話、載具格式
 import string  # 匯入 string：取得英文字母與數字字元表
 import time  # 匯入 time：取得目前時間（訂單編號、信用卡 id）
+from collections import deque  # 匯入 deque：固定長度的清單，用來保存最近的請求紀錄
 
 from flask import Flask, abort, g, jsonify, render_template, request, send_from_directory  # 匯入 Flask 各種工具
 from werkzeug.security import check_password_hash, generate_password_hash  # 匯入密碼雜湊工具：密碼不以明碼儲存
@@ -45,6 +47,62 @@ FIREBASE_CONFIG = {  # 前端 Google 登入要用的 Firebase 設定（會注入
 USERNAME_RE = re.compile(r"^[a-z0-9_]{3,20}$")  # 帳號格式：3～20 碼小寫英文、數字、底線
 PHONE_RE = re.compile(r"^09\d{8}$")  # 手機格式：09 開頭共 10 碼
 CARRIER_RE = re.compile(r"^/[0-9A-Z.+\-]{7}$")  # 手機條碼載具格式：/ 開頭加 7 碼
+
+
+# ======================================================
+# 請求紀錄：記下 Python 最近處理了哪些請求（後台「顯示程式碼」面板會顯示）
+# ======================================================
+REQUEST_LOG = deque(maxlen=40)  # 只保留最新 40 筆，舊的自動丟掉
+
+ROUTE_HELPERS = {  # 每個 API 除了 app.py 之外，還呼叫了哪些模組的函式（給後台顯示用）
+    "index": "pricing.py 菜單資料 → templates/index.html",  # 首頁
+    "dashboard": "db.py stats() → templates/dashboard.html",  # 後台
+    "register": "db.py create_user()、werkzeug 密碼雜湊",  # 註冊
+    "login": "db.py get_password_hash()、auth.py issue_token()",  # 帳號密碼登入
+    "demo_login": "auth.py issue_token()",  # 示範帳號登入
+    "google_login": "auth.py verify_google_id_token() → Google 伺服器",  # Google 登入
+    "me": "db.py get_user()、list_orders()",  # 讀取會員資料
+    "sync": "db.py get_version()",  # 雙端同步
+    "update_me": "pricing.py reprice_cart()、db.py update_user()",  # 修改會員資料
+    "create_order": "pricing.py calculate_totals()、db.py insert_order()",  # 結帳
+    "advance_order": "db.py set_order_status()",  # 推進訂單
+    "advance_all": "db.py set_order_status()",  # 全部推進
+    "review_order": "db.py set_order_review()",  # 評價
+    "health": "—",  # 健康檢查
+}  # 字典結束
+
+
+@app.before_request  # 每個請求開始前都會先執行這個函式
+def start_timer():  # 定義函式：記錄請求開始時間
+    g.t0 = time.perf_counter()  # 存下高精度的開始時間
+
+
+@app.after_request  # 每個請求處理完、回傳前都會執行這個函式
+def record_request(resp):  # 定義函式：把這次請求寫進紀錄
+    endpoint = request.endpoint  # 這次請求是由哪個路由函式處理（例如 create_order）
+    if endpoint and endpoint not in ("static", "service_worker"):  # 圖片、CSS 等靜態檔不記錄
+        fn = app.view_functions.get(endpoint)  # 取得處理這個網址的 Python 函式
+        fn = inspect.unwrap(fn) if fn else fn  # 拆掉 @login_required 包裝，找到真正寫在 app.py 裡的函式
+        REQUEST_LOG.appendleft({  # 新紀錄放在最前面
+            "time": time.strftime("%H:%M:%S"),  # 時間
+            "method": request.method,  # HTTP 方法（GET / POST / PATCH）
+            "path": request.path,  # 網址路徑
+            "func": f"{fn.__name__}()" if fn else endpoint,  # 處理的函式名稱
+            "file": os.path.basename(inspect.getsourcefile(fn)) if fn else "",  # 函式所在的檔案
+            "helpers": ROUTE_HELPERS.get(endpoint, ""),  # 還用到哪些模組
+            "status": resp.status_code,  # 回應狀態碼（200 成功、401 未登入…）
+            "ms": round((time.perf_counter() - g.get("t0", time.perf_counter())) * 1000, 1),  # 花了幾毫秒
+        })  # 紀錄結束
+    return resp  # 回傳原本的回應，不做任何修改
+
+
+def code_lines(fn):  # 定義函式：讀出某個 Python 函式的原始碼，拆成「程式碼 + 註解」
+    lines, start = inspect.getsourcelines(fn)  # 取得原始碼每一行，以及在檔案中的起始行號
+    result = []  # 準備結果清單
+    for i, line in enumerate(lines):  # 逐行處理
+        code, _, comment = line.rstrip("\n").partition("  # ")  # 以「兩個空白 + #」切開程式碼與中文註解
+        result.append({"no": start + i, "code": code, "comment": comment})  # 存下行號、程式碼、註解
+    return result  # 回傳整理好的程式碼
 
 
 def err(msg, status=400, code="bad_request"):  # 定義函式：統一產生錯誤回應
@@ -388,8 +446,14 @@ def dashboard():  # 後台函式
     key = os.environ.get("ADMIN_KEY", "demo")  # 讀取後台密碼，預設 demo
     if request.args.get("key") != key:  # 網址 ?key= 與密碼不符
         abort(403)  # 回傳 403 禁止存取
+    code_blocks = [  # 要在後台顯示的 Python 程式碼（Python 直接讀取自己的原始碼）
+        {"title": "app.py → dashboard()：處理 /dashboard 網址、產生這個頁面", "lines": code_lines(dashboard)},  # 本函式
+        {"title": "db.py → stats()：用 SQL 從資料庫算出統計數字", "lines": code_lines(db.stats)},  # 統計函式
+        {"title": "app.py → record_request()：每個請求完成後寫入下方的執行紀錄", "lines": code_lines(record_request)},  # 紀錄函式
+    ]  # 清單結束
     return render_template("dashboard.html", s=db.stats(), restaurants=RESTAURANTS,  # 用 Jinja2 樣板產生後台網頁，填入統計資料
-                           database="PostgreSQL" if db.IS_PG else "SQLite")  # 顯示目前使用的資料庫種類
+                           database="PostgreSQL" if db.IS_PG else "SQLite",  # 顯示目前使用的資料庫種類
+                           code_blocks=code_blocks, request_log=list(REQUEST_LOG))  # 傳入程式碼與最近的請求紀錄
 
 
 IMAGE_DIR = os.path.join(BASE_DIR, "static", "images")  # 自備圖片資料夾：static/images
