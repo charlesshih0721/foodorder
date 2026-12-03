@@ -29,6 +29,12 @@
     .toggle[aria-pressed="true"] .switch::after { left: 19px; }
     .hint { font-size: 13px; color: #737373; }
     #code-panel { margin-top: 20px; }
+    .card-btn { text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+    .card-btn:hover { border-color: #06C167; box-shadow: 0 4px 14px rgba(6,193,103,.15); }
+    .card-btn:focus-visible { outline: 3px solid #06C167; outline-offset: 2px; }
+    .card-btn[aria-expanded="true"] { border-color: #06C167; }
+    .card-hint { display: block; margin-top: 6px; font-size: 12px; color: #047857; font-weight: 700; }
+    #members-panel[hidden] { display: none; }
     #code-panel[hidden] { display: none; }
     .code-box { background: #0d1117; color: #e6edf3; border-radius: 16px; margin-top: 16px; overflow: hidden; }
     .code-box h3 { margin: 0; padding: 12px 16px; font-size: 14px; background: #161b22; color: #7ee787; border-bottom: 1px solid #30363d; }
@@ -49,11 +55,35 @@
   </header>
   <main>
     <div class="cards">
-      <div class="card">會員人數<b>{{ s.users }}</b></div>
+      <button id="members-toggle" class="card card-btn" type="button" aria-expanded="false" aria-controls="members-panel">
+        會員人數<b>{{ s.users }}</b><span class="card-hint" id="members-hint">點擊查看會員名單 ▾</span>
+      </button>
       <div class="card">累計訂單<b>{{ s.orders }}</b></div>
       <div class="card">累計營業額<b>${{ "{:,}".format(s.revenue) }}</b></div>
       <div class="card">合作餐廳<b>{{ restaurants|length }}</b></div>
     </div>
+
+    <!-- 會員清單：點「會員人數」卡片展開 / 收起 -->
+    <section id="members-panel" hidden>
+      <h2 style="margin:24px 0 0">會員名單（共 {{ members|length }} 位）</h2>
+      <p class="hint" style="margin:4px 0 0">由 Python 的 db.list_members() 從資料庫查詢；Google 會員的 Email 只顯示前兩個字以保護隱私。</p>
+      <table>
+        <tr><th>名稱</th><th>帳號</th><th>登入方式</th><th>會員等級</th><th>訂單數</th><th>累計消費</th><th>註冊時間</th></tr>
+        {% for m in members %}
+        <tr>
+          <td><b>{{ m.name }}</b></td>
+          <td style="font-family:monospace">{{ m.account }}</td>
+          <td>{{ m.provider }}{% if m.google_bound and m.provider != "Google 登入" %}<br><span class="hint">已繫結 Google</span>{% endif %}</td>
+          <td>{% if m.is_vip %}<span class="tag">One 會員</span>{% else %}一般會員{% endif %}</td>
+          <td>{{ m.orders }}</td>
+          <td>${{ "{:,}".format(m.spent) }}</td>
+          <td>{{ m.created_at }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7">目前沒有會員</td></tr>
+        {% endfor %}
+      </table>
+    </section>
 
     <!-- 顯示 Python 執行的程式碼：開啟 / 關閉 -->
     <div class="toolbar">
@@ -133,6 +163,25 @@
       try { localStorage.setItem(KEY, open ? "1" : "0"); } catch {}
       apply(open);
     });
+    // 會員名單：點卡片展開 / 收起，狀態同樣記住
+    const MKEY = "foodorder_dashboard_show_members";
+    const mBtn = document.getElementById("members-toggle");
+    const mPanel = document.getElementById("members-panel");
+    const mHint = document.getElementById("members-hint");
+    const applyMembers = (show) => {
+      mPanel.hidden = !show;
+      mBtn.setAttribute("aria-expanded", String(show));
+      mHint.textContent = show ? "收起會員名單 ▴" : "點擊查看會員名單 ▾";
+    };
+    let showMembers = false;
+    try { showMembers = localStorage.getItem(MKEY) === "1"; } catch {}
+    applyMembers(showMembers);
+    mBtn.addEventListener("click", () => {
+      showMembers = !showMembers;
+      try { localStorage.setItem(MKEY, showMembers ? "1" : "0"); } catch {}
+      applyMembers(showMembers);
+    });
+
     // 每 10 秒重新向 Python 取得最新資料（保留捲動位置）
     setInterval(() => {
       try { sessionStorage.setItem("foodorder_dash_scroll", String(window.scrollY)); } catch {}

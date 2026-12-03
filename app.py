@@ -449,11 +449,13 @@ def dashboard():  # 後台函式
     code_blocks = [  # 要在後台顯示的 Python 程式碼（Python 直接讀取自己的原始碼）
         {"title": "app.py → dashboard()：處理 /dashboard 網址、產生這個頁面", "lines": code_lines(dashboard)},  # 本函式
         {"title": "db.py → stats()：用 SQL 從資料庫算出統計數字", "lines": code_lines(db.stats)},  # 統計函式
+        {"title": "db.py → list_members()：用 SQL 列出會員清單", "lines": code_lines(db.list_members)},  # 會員清單函式
         {"title": "app.py → record_request()：每個請求完成後寫入下方的執行紀錄", "lines": code_lines(record_request)},  # 紀錄函式
     ]  # 清單結束
     return render_template("dashboard.html", s=db.stats(), restaurants=RESTAURANTS,  # 用 Jinja2 樣板產生後台網頁，填入統計資料
                            database="PostgreSQL" if db.IS_PG else "SQLite",  # 顯示目前使用的資料庫種類
-                           code_blocks=code_blocks, request_log=list(REQUEST_LOG))  # 傳入程式碼與最近的請求紀錄
+                           code_blocks=code_blocks, request_log=list(REQUEST_LOG),  # 傳入程式碼與最近的請求紀錄
+                           members=db.list_members())  # 傳入會員清單（點「會員人數」卡片時顯示）
 
 
 IMAGE_DIR = os.path.join(BASE_DIR, "static", "images")  # 自備圖片資料夾：static/images

@@ -248,6 +248,34 @@ def stats():  # 定義函式：給 /dashboard 後台用的統計資料
     return {"users": users, "orders": orders["n"], "revenue": orders["revenue"], "recent": recent}  # 回傳統計結果
 
 
+def mask_email(email):  # 定義函式：把 Email 部分遮蔽，後台只顯示前兩個字（保護會員隱私）
+    if not email or "@" not in email:  # 沒有 Email
+        return ""  # 回傳空字串
+    name, domain = email.split("@", 1)  # 拆成帳號與網域兩部分
+    return name[:2] + "***@" + domain  # 例如 charles@gmail.com → ch***@gmail.com
+
+
+def list_members():  # 定義函式：給後台「會員清單」用，列出所有會員與各自的訂單數、消費金額
+    rows = q("""
+        SELECT u.uid, u.display_name, u.provider, u.google_email, u.is_vip, u.created_at,
+               COUNT(o.order_id) AS order_count, COALESCE(SUM(o.total), 0) AS spent
+        FROM users u LEFT JOIN orders o ON o.uid = u.uid
+        GROUP BY u.uid, u.display_name, u.provider, u.google_email, u.is_vip, u.created_at
+        ORDER BY u.created_at DESC
+    """)  # 用 LEFT JOIN 把會員表和訂單表接起來，沒有訂單的會員也會列出
+    provider_names = {"google": "Google 登入", "local": "帳號密碼", "demo": "示範帳號"}  # 登入方式的中文名稱
+    return [{  # 整理每一位會員要顯示的欄位
+        "name": r["display_name"],  # 顯示名稱
+        "account": mask_email(r["google_email"]) if r["provider"] == "google" else "@" + r["uid"],  # Google 會員顯示遮蔽後的 Email，其他顯示帳號
+        "provider": provider_names.get(r["provider"], r["provider"]),  # 登入方式
+        "is_vip": bool(r["is_vip"]),  # 是否為 VIP
+        "google_bound": bool(r["google_email"]),  # 是否已繫結 Google
+        "orders": r["order_count"],  # 訂單數
+        "spent": r["spent"],  # 累計消費
+        "created_at": r["created_at"] or "",  # 註冊時間
+    } for r in rows]  # 每一列資料都轉換一次
+
+
 # ---------- 示範帳號 ----------
 DEFAULT_CARDS = [  # 示範用的信用卡（只有卡別與末四碼）
     {"id": "c1", "brand": "VISA", "last4": "4242", "expiry": "08/28"},  # 第 1 張示範卡
