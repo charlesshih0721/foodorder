@@ -1,0 +1,2388 @@
+{
+ "PRICING": {
+  "DELIVERY_FEE": 39,
+  "SERVICE_FEE": 15,
+  "VIP_PROMO_CODES": {
+   "PRO85": {
+    "type": "percent",
+    "value": 0.15,
+    "label": "One 會員專屬 85 折"
+   },
+   "VIP50": {
+    "type": "fixed",
+    "value": 50,
+    "label": "One 會員現折 $50"
+   }
+  }
+ },
+ "REST_CATEGORIES": [
+  "全部",
+  "速食",
+  "披薩",
+  "手搖飲",
+  "日式料理",
+  "甜點咖啡"
+ ],
+ "MEAL_CATEGORIES": [
+  "全部",
+  "主食",
+  "套餐",
+  "飲料",
+  "甜點"
+ ],
+ "CATEGORY_ADDONS": {
+  "速食": {
+   "升級大薯": 20,
+   "加厚切達起司": 15,
+   "加購雞塊(4入)": 45,
+   "加大飲料": 15
+  },
+  "披薩": {
+   "升級芝心餅皮": 80,
+   "加雙倍莫札瑞拉起司": 45,
+   "加墨西哥辣椒": 25,
+   "加購烤雞翅(2入)": 55
+  },
+  "手搖飲": {
+   "加黑糖珍珠": 10,
+   "加手工寒天晶球": 15,
+   "加芝士奶蓋": 20,
+   "升級大杯": 15
+  },
+  "日式料理": {
+   "加溏心蛋": 30,
+   "加厚切叉燒": 50,
+   "免費加麵(半份)": 0,
+   "加蔥花木耳": 20
+  },
+  "甜點咖啡": {
+   "升級燕麥奶": 20,
+   "加一份義式濃縮": 25,
+   "加鮮奶油": 15,
+   "附精緻提袋": 10
+  }
+ },
+ "PAYMENT_METHODS": [
+  {
+   "id": "cod",
+   "label": "貨到付款（現金）",
+   "desc": "取餐時直接以現金支付給外送員或門市"
+  },
+  {
+   "id": "card",
+   "label": "信用卡／簽帳金融卡",
+   "desc": "支援 VISA、Mastercard、JCB"
+  },
+  {
+   "id": "linepay",
+   "label": "LINE Pay",
+   "desc": "使用 LINE Pay 行動條碼快速付款"
+  },
+  {
+   "id": "applepay",
+   "label": "Apple Pay",
+   "desc": "Face ID / Touch ID 一觸即付"
+  },
+  {
+   "id": "jkopay",
+   "label": "街口支付",
+   "desc": "支援街口幣折抵與帳戶扣款"
+  }
+ ],
+ "DEFAULT_SAVED_CARDS": [
+  {
+   "id": "c1",
+   "brand": "VISA",
+   "last4": "4242",
+   "expiry": "08/28"
+  },
+  {
+   "id": "c2",
+   "brand": "Mastercard",
+   "last4": "8819",
+   "expiry": "11/27"
+  },
+  {
+   "id": "c3",
+   "brand": "JCB",
+   "last4": "3528",
+   "expiry": "04/29"
+  }
+ ],
+ "RESTAURANTS": [
+  {
+   "id": "r7",
+   "name": "麥當勞 McDonald's（霧峰中正店）",
+   "category": "速食",
+   "rating": 4.8,
+   "reviews": "2,500+",
+   "delivery_time": "15–25 分鐘",
+   "pickup_time": "8–12 分鐘",
+   "distance": "0.7 公里",
+   "address": "台中市霧峰區中正路839號",
+   "min_order": 100,
+   "hours": "05:00–24:00",
+   "notice": "早餐供應至 10:30；超值全餐與 1+1 星級點 10:30 起供應。點選漢堡可開啟自助點餐機配餐與食材客製化。",
+   "cover": "https://i.ibb.co/XkbL9pbm/Gemini-Generated-Image-2bzha72bzha72bzh.jpg",
+   "tags": [
+    "超值全餐",
+    "極選系列",
+    "1+1星級點",
+    "McCafé®"
+   ],
+   "combo_brand": "mcd",
+   "custom_categories": [
+    "全部",
+    "超值全餐",
+    "極選系列",
+    "1+1星級點",
+    "早餐",
+    "麥當勞分享盒",
+    "McCafé®",
+    "點心",
+    "飲料"
+   ],
+   "custom_addons": {
+    "加購糖醋醬": 5,
+    "加購蜂蜜芥末醬": 5,
+    "加購蘋果派": 40
+   },
+   "menu": [
+    {
+     "id": "m701",
+     "name": "大麥克®",
+     "category": "超值全餐",
+     "price": 78,
+     "allow_combo": true,
+     "kiosk_preset": "big_mac",
+     "desc": "雙層 100% 純牛肉、經典大麥克醬、切達吉事、爽脆生菜與酸黃瓜，佐三層芝麻麵包",
+     "img": "https://i.ibb.co/7Nn9KCvM/Gemini-Generated-Image-kjhw3zkjhw3zkjhw.jpg"
+    },
+    {
+     "id": "m702",
+     "name": "雙層牛肉吉事堡",
+     "category": "超值全餐",
+     "price": 68,
+     "allow_combo": true,
+     "kiosk_preset": "double_cheeseburger",
+     "desc": "雙層純牛肉片加上雙層香濃切達吉事、酸黃瓜與洋蔥丁，經典濃郁滋味",
+     "img": "https://i.ibb.co/Kx1WrdJM/Gemini-Generated-Image-y0mfezy0mfezy0mf.jpg"
+    },
+    {
+     "id": "m703",
+     "name": "四盎司牛肉堡",
+     "category": "超值全餐",
+     "price": 92,
+     "allow_combo": true,
+     "kiosk_preset": "quarter_pounder",
+     "desc": "厚實四盎司純牛肉搭配雙層切達吉事、新鮮洋蔥與番茄醬，肉香十足",
+     "img": "https://i.ibb.co/TxdFMDLB/Gemini-Generated-Image-rtrkl5rtrkl5rtrk.jpg"
+    },
+    {
+     "id": "m704",
+     "name": "勁辣鷄腿堡",
+     "category": "超值全餐",
+     "price": 78,
+     "allow_combo": true,
+     "kiosk_preset": "spicy_chicken",
+     "desc": "整塊去骨辣味鷄腿排現炸酥脆微辣多汁，搭配新鮮美生菜與特調沙拉醬",
+     "img": "https://i.ibb.co/nTZQhC5/Gemini-Generated-Image-xx748nxx748nxx74.jpg"
+    },
+    {
+     "id": "m705",
+     "name": "麥香魚®",
+     "category": "超值全餐",
+     "price": 52,
+     "allow_combo": true,
+     "kiosk_preset": "filet_o_fish",
+     "desc": "嚴選鮮嫩阿拉斯加鱈魚酥炸金黃，搭配獨特酸甜塔塔醬、切達吉事與蒸麵包",
+     "img": "https://i.ibb.co/YB60vN6r/Gemini-Generated-Image-94coib94coib94co.jpg"
+    },
+    {
+     "id": "m706",
+     "name": "麥克鷄塊®（6塊）",
+     "category": "超值全餐",
+     "price": 68,
+     "allow_combo": true,
+     "kiosk_preset": "nuggets",
+     "desc": "外酥內嫩人氣經典麥克鷄塊 6 塊（附沾醬 1 盒）",
+     "img": "https://i.ibb.co/LXZVVwpr/Gemini-Generated-Image-9era2g9era2g9era.jpg"
+    },
+    {
+     "id": "m707",
+     "name": "麥克鷄塊®（10塊）",
+     "category": "超值全餐",
+     "price": 109,
+     "allow_combo": true,
+     "kiosk_preset": "nuggets",
+     "desc": "大滿足 10 塊經典麥克鷄塊，金黃酥脆停不下來（附沾醬 2 盒）",
+     "img": "https://i.ibb.co/jPSHFGQf/Gemini-Generated-Image-bcfg0ybcfg0ybcfg.jpg"
+    },
+    {
+     "id": "m708",
+     "name": "辣味麥脆鷄腿（2塊）",
+     "category": "超值全餐",
+     "price": 126,
+     "allow_combo": true,
+     "kiosk_preset": "fried_chicken",
+     "desc": "嚴選在地鷄腿先烤後炸鎖住肉汁，微辣酥脆（棒腿或大腿部位恕不指定）",
+     "img": "https://i.ibb.co/vx7TPrgk/Gemini-Generated-Image-5tot3k5tot3k5tot.jpg"
+    },
+    {
+     "id": "m709",
+     "name": "BLT 安格斯牛肉堡",
+     "category": "極選系列",
+     "price": 124,
+     "allow_combo": true,
+     "kiosk_preset": "angus_blt",
+     "desc": "4 盎司紐澳安格斯黑牛搭配煙燻厚切培根、牛番茄、原葉生菜與布里歐麵包",
+     "img": "https://i.ibb.co/XkMZWM5c/Gemini-Generated-Image-s7l7tfs7l7tfs7l7.jpg"
+    },
+    {
+     "id": "m710",
+     "name": "蕈菇安格斯牛肉堡",
+     "category": "極選系列",
+     "price": 134,
+     "allow_combo": true,
+     "kiosk_preset": "mushroom_angus",
+     "desc": "安格斯黑牛肉排淋上法式香炒切片蕈菇醬與融化白切達起司，香氣濃郁",
+     "img": "https://i.ibb.co/qhTh06R/Gemini-Generated-Image-fwoq1ifwoq1ifwoq.jpg"
+    },
+    {
+     "id": "m711",
+     "name": "BLT 香烙烤鷄腿堡",
+     "category": "極選系列",
+     "price": 124,
+     "allow_combo": true,
+     "kiosk_preset": "blt_chicken",
+     "desc": "整塊去骨鷄腿排以香料醃漬高溫烙烤，搭配煙燻培根與鮮切牛番茄",
+     "img": "https://i.ibb.co/84xBLsXN/Gemini-Generated-Image-qnty76qnty76qnty.jpg"
+    },
+    {
+     "id": "m712",
+     "name": "1+1 星級點：麥香鷄® + 可樂（小）",
+     "category": "1+1星級點",
+     "price": 50,
+     "desc": "紅區經典麥香鷄搭配白區冰鎮小杯可口可樂，超值 $50 銅板組合",
+     "img": "https://i.ibb.co/nMbMftN2/Gemini-Generated-Image-al39qoal39qoal39.jpg"
+    },
+    {
+     "id": "m713",
+     "name": "1+1 星級點：麥克雙牛堡 + 檸檬風味紅茶（小）",
+     "category": "1+1星級點",
+     "price": 69,
+     "desc": "紅區麥克雙牛堡搭配白區冰檸檬風味紅茶，$69 星級飽足首選",
+     "img": "https://i.ibb.co/Q3kf9STP/Gemini-Generated-Image-fzwv8ifzwv8ifzwv.jpg"
+    },
+    {
+     "id": "m714",
+     "name": "1+1 星級點：OREO 冰炫風® + 檸檬風味紅茶（小）",
+     "category": "1+1星級點",
+     "price": 69,
+     "desc": "紅區人氣 OREO 冰炫風搭配白區清爽小杯冰檸檬風味紅茶，下午茶絕配",
+     "img": "https://i.ibb.co/SjdPKmR/Gemini-Generated-Image-reqmrfreqmrfreqm.jpg"
+    },
+    {
+     "id": "m715",
+     "name": "豬肉滿福堡加蛋",
+     "category": "早餐",
+     "price": 60,
+     "kiosk_preset": "breakfast_muffin",
+     "desc": "天然酵母滿福麵包夾入香煎豬肉片、現煎太陽蛋與切達吉事（供應至 10:30）",
+     "img": "https://i.ibb.co/sv6FPYYx/Gemini-Generated-Image-al3tpzal3tpzal3t.jpg"
+    },
+    {
+     "id": "m716",
+     "name": "無敵豬肉滿福堡加蛋",
+     "category": "早餐",
+     "price": 80,
+     "kiosk_preset": "breakfast_muffin",
+     "desc": "雙層香煎豬肉片加上現煎太陽蛋與切達吉事，滿滿早晨能量（供應至 10:30）",
+     "img": "https://i.ibb.co/hxnnqj1P/Gemini-Generated-Image-5b9vli5b9vli5b9v.jpg"
+    },
+    {
+     "id": "m717",
+     "name": "蕈菇嫩蛋焙果堡",
+     "category": "早餐",
+     "price": 89,
+     "kiosk_preset": "breakfast_muffin",
+     "desc": "現烤外Q內軟焙果搭配滑嫩炒蛋與香炒蕈菇醬（供應至 10:30）",
+     "img": "https://i.ibb.co/gLDx6NXb/Gemini-Generated-Image-kfjbydkfjbydkfjb.jpg"
+    },
+    {
+     "id": "m718",
+     "name": "麥克鷄塊分享盒（20塊）",
+     "category": "麥當勞分享盒",
+     "price": 209,
+     "desc": "20 塊經典麥克鷄塊搭配 1 包大薯（附沾醬 4 盒），聚餐派對必點",
+     "img": "https://i.ibb.co/Y4KjWmBZ/Gemini-Generated-Image-jselejselejselej.jpg"
+    },
+    {
+     "id": "m719",
+     "name": "麥脆鷄腿分享盒（6塊）",
+     "category": "麥當勞分享盒",
+     "price": 420,
+     "desc": "6 塊原味或辣味麥脆鷄腿搭配 2 包大薯（限同口味，部位恕不指定）",
+     "img": "https://i.ibb.co/HDq9x4Fk/Gemini-Generated-Image-a44twna44twna44t.jpg"
+    },
+    {
+     "id": "m720",
+     "name": "金選美式咖啡（冰/熱）",
+     "category": "McCafé®",
+     "price": 60,
+     "is_drink": true,
+     "desc": "嚴選衣索比亞與坦尚尼亞 100% 阿拉比卡豆，帶有果香與柔和酸質",
+     "img": "https://i.ibb.co/zV808zny/Gemini-Generated-Image-drkp1rdrkp1rdrkp.jpg"
+    },
+    {
+     "id": "m721",
+     "name": "經典那堤（冰/熱）",
+     "category": "McCafé®",
+     "price": 77,
+     "is_drink": true,
+     "desc": "香醇義式濃縮融合綿密鮮奶，口感圓潤滑順",
+     "img": "https://i.ibb.co/rRz1BvsX/Gemini-Generated-Image-e7hrbae7hrbae7hr.jpg"
+    },
+    {
+     "id": "m722",
+     "name": "蜂蜜奶茶（冰/熱）",
+     "category": "McCafé®",
+     "price": 68,
+     "is_drink": true,
+     "desc": "使用 100% 真蜂蜜龍眼蜜調和香濃鮮奶茶，甘甜順口",
+     "img": "https://i.ibb.co/Xf227m4c/Gemini-Generated-Image-wnl0vqwnl0vqwnl0.jpg"
+    },
+    {
+     "id": "m723",
+     "name": "肉桂捲（現烤法點）",
+     "category": "McCafé®",
+     "price": 75,
+     "is_drink": false,
+     "desc": "法國直送麵糰每日現烤，層層捲入濃郁肉桂與香甜焦糖",
+     "img": "https://i.ibb.co/XrTvqQJV/Gemini-Generated-Image-wae3fhwae3fhwae3.jpg"
+    },
+    {
+     "id": "m724",
+     "name": "巧克力榛果可頌（現烤法點）",
+     "category": "McCafé®",
+     "price": 48,
+     "is_drink": false,
+     "desc": "酥脆法式可頌包覆香濃巧克力榛果醬，搭配咖啡最對味",
+     "img": "https://i.ibb.co/KpmK20rR/Gemini-Generated-Image-oscndvoscndvoscn.jpg"
+    },
+    {
+     "id": "m725",
+     "name": "黃金薯條（大）",
+     "category": "點心",
+     "price": 66,
+     "desc": "嚴選優質馬鈴薯現炸金黃，外酥內鬆軟灑上特調海鹽",
+     "img": "https://i.ibb.co/5x6w6n8R/Gemini-Generated-Image-cii6jscii6jscii6.jpg"
+    },
+    {
+     "id": "m726",
+     "name": "OREO 冰炫風®",
+     "category": "點心",
+     "price": 59,
+     "desc": "濃郁奶香冰淇淋高速攪拌酥脆 OREO 巧克力餅乾碎片",
+     "img": "https://i.ibb.co/LD28q5Q5/Gemini-Generated-Image-ffv592ffv592ffv5.jpg"
+    },
+    {
+     "id": "m727",
+     "name": "勁辣香鷄翅（2塊）",
+     "category": "點心",
+     "price": 49,
+     "desc": "香辣酥脆多汁鷄翅 2 塊，點心宵夜人氣首選",
+     "img": "https://i.ibb.co/VYKXbjPB/Gemini-Generated-Image-1vp6kp1vp6kp1vp6.jpg"
+    },
+    {
+     "id": "m728",
+     "name": "經典蘋果派",
+     "category": "點心",
+     "price": 40,
+     "desc": "金黃酥脆派皮包覆熱騰騰肉桂蘋果果肉內餡",
+     "img": "https://i.ibb.co/7tLP16Pq/Gemini-Generated-Image-ruu3huruu3huruu3.jpg"
+    },
+    {
+     "id": "m729",
+     "name": "可口可樂（中）",
+     "category": "飲料",
+     "price": 38,
+     "is_drink": true,
+     "desc": "暢快沁涼經典氣泡可樂",
+     "img": "https://i.ibb.co/yB6j3Qwt/Gemini-Generated-Image-sbawessbawessbaw.jpg"
+    },
+    {
+     "id": "m730",
+     "name": "無糖綠茶（冰/中）",
+     "category": "飲料",
+     "price": 38,
+     "is_drink": true,
+     "desc": "原萃日式無糖綠茶，清新回甘解油膩",
+     "img": "https://i.ibb.co/B2Z57Ryb/Gemini-Generated-Image-lk9owzlk9owzlk9o.jpg"
+    },
+    {
+     "id": "m731",
+     "name": "台灣鮮榨柳丁汁（瓶裝）",
+     "category": "飲料",
+     "price": 66,
+     "is_drink": true,
+     "desc": "100% 台灣在地鮮榨柳丁原汁，清甜自然",
+     "img": "https://i.ibb.co/7JqSH96G/Gemini-Generated-Image-5br2xz5br2xz5br2.jpg"
+    }
+   ]
+  },
+  {
+   "id": "r8",
+   "name": "肯德基 KFC（台中大里中興店）",
+   "category": "速食",
+   "rating": 4.7,
+   "reviews": "1,800+",
+   "delivery_time": "20–30 分鐘",
+   "pickup_time": "10–15 分鐘",
+   "distance": "2.3 公里",
+   "address": "台中市大里區中興路二段312號",
+   "min_order": 120,
+   "hours": "08:00–23:00",
+   "notice": "早餐供應至 10:30；點選主餐可開啟肯德基自助點餐機 A/B/C/XL 配餐與食材客製化。",
+   "cover": "https://i.ibb.co/WbgMsYD/Gemini-Generated-Image-25ppfv25ppfv25pp.jpg",
+   "tags": [
+    "咔啦脆雞",
+    "超極酥蛋撻",
+    "XL全明星餐",
+    "紙包雞"
+   ],
+   "combo_brand": "kfc",
+   "custom_categories": [
+    "全部",
+    "炸雞系列",
+    "漢堡系列",
+    "紙包雞＆飯食",
+    "多人歡聚桶",
+    "蛋撻＆甜點",
+    "點心＆配餐",
+    "飲料＆湯品",
+    "早餐"
+   ],
+   "custom_addons": {
+    "加購超極酥原味蛋撻（1顆）": 49,
+    "加購雙色轉轉QQ球": 55,
+    "加購雞汁風味飯": 45,
+    "加購上校雞塊（4塊）": 49
+   },
+   "menu": [
+    {
+     "id": "m801",
+     "name": "咔啦脆雞（2塊）",
+     "category": "炸雞系列",
+     "price": 124,
+     "allow_combo": true,
+     "kiosk_preset": "kfc_fried_chicken",
+     "desc": "嚴選鮮嫩雞肉裹上獨家秘製微辣脆皮粉現炸，外皮金黃酥脆、肉汁飽滿",
+     "img": "https://i.ibb.co/MxPwGbxV/Gemini-Generated-Image-7dgzq47dgzq47dgz.jpg"
+    },
+    {
+     "id": "m802",
+     "name": "青花椒香麻脆雞（2塊）",
+     "category": "炸雞系列",
+     "price": 138,
+     "allow_combo": true,
+     "kiosk_preset": "kfc_fried_chicken",
+     "desc": "嚴選四川青花椒與多種辛香料熬製香麻醬汁淋上酥脆炸雞，麻香過癮",
+     "img": "https://i.ibb.co/NdydH0Gr/Gemini-Generated-Image-w4nkjjw4nkjjw4nk.jpg"
+    },
+    {
+     "id": "m803",
+     "name": "上校薄脆雞（2塊）",
+     "category": "炸雞系列",
+     "price": 124,
+     "allow_combo": true,
+     "kiosk_preset": "kfc_fried_chicken",
+     "desc": "肯德基創始經典 11 種神秘香料醃漬，薄皮嫩肉不辣口、香氣四溢",
+     "img": "https://i.ibb.co/JjSgrDWC/Gemini-Generated-Image-2oprde2oprde2opr.jpg"
+    },
+    {
+     "id": "m804",
+     "name": "爆脆無骨雞腿霸（2塊＋沾醬）",
+     "category": "炸雞系列",
+     "price": 136,
+     "allow_combo": true,
+     "kiosk_preset": "nuggets",
+     "desc": "整塊去骨大雞腿排高溫酥炸鎖住肉汁，大口吃肉免吐骨頭",
+     "img": "https://i.ibb.co/Rkc4VgHK/Gemini-Generated-Image-g4xiung4xiung4xi.jpg"
+    },
+    {
+     "id": "m805",
+     "name": "咔啦雞腿堡",
+     "category": "漢堡系列",
+     "price": 95,
+     "allow_combo": true,
+     "kiosk_preset": "kfc_zinger",
+     "desc": "整塊去骨原塊雞腿排現炸酥脆微辣，搭配新鮮美生菜與特調美乃滋",
+     "img": "https://i.ibb.co/Z7LKSd6/Gemini-Generated-Image-rxxjn5rxxjn5rxxj.jpg"
+    },
+    {
+     "id": "m806",
+     "name": "花生熔岩咔啦雞腿堡",
+     "category": "漢堡系列",
+     "price": 127,
+     "allow_combo": true,
+     "kiosk_preset": "kfc_peanut_zinger",
+     "desc": "香濃滑順顆粒花生熔岩醬淋在酥脆咔啦雞腿排上，鹹甜交織超人氣",
+     "img": "https://i.ibb.co/9kBpCtjk/Gemini-Generated-Image-2kxb4z2kxb4z2kxb.jpg"
+    },
+    {
+     "id": "m807",
+     "name": "青花椒咔啦雞腿堡",
+     "category": "漢堡系列",
+     "price": 105,
+     "allow_combo": true,
+     "kiosk_preset": "kfc_pepper_zinger",
+     "desc": "咔啦雞腿排裹上特製青花椒香麻醬汁，椒香濃郁、酥麻帶勁",
+     "img": "https://i.ibb.co/TBKjbxsN/Gemini-Generated-Image-p0j9atp0j9atp0j9.jpg"
+    },
+    {
+     "id": "m808",
+     "name": "雙層咔啦雞腿堡",
+     "category": "漢堡系列",
+     "price": 145,
+     "allow_combo": true,
+     "kiosk_preset": "kfc_double_zinger",
+     "desc": "雙層厚實咔啦脆雞腿排堆疊，雙倍酥脆多汁、肉食控終極滿足",
+     "img": "https://i.ibb.co/WWxLZS6R/Gemini-Generated-Image-mc2hsmmc2hsmmc2h.jpg"
+    },
+    {
+     "id": "m809",
+     "name": "義式香草紙包雞",
+     "category": "紙包雞＆飯食",
+     "price": 132,
+     "allow_combo": true,
+     "kiosk_preset": "kfc_paper_chicken",
+     "desc": "210°C 溫控蒸烤封存義式香草與雞汁精華，雞腿肉鮮嫩多汁不油膩",
+     "img": "https://i.ibb.co/YFsxX0bf/Gemini-Generated-Image-5k6ron5k6ron5k6r.jpg"
+    },
+    {
+     "id": "m810",
+     "name": "青花椒醬脆雞飯",
+     "category": "紙包雞＆飯食",
+     "price": 99,
+     "allow_combo": true,
+     "kiosk_preset": "kfc_rice_bowl",
+     "desc": "香Q雞汁風味飯鋪上無骨脆雞塊，淋上特調青花椒香麻醬與香甜玉米",
+     "img": "https://i.ibb.co/qLWNmVpt/Gemini-Generated-Image-5kjdwy5kjdwy5kjd.jpg"
+    },
+    {
+     "id": "m811",
+     "name": "蒜香白醬脆雞飯",
+     "category": "紙包雞＆飯食",
+     "price": 99,
+     "allow_combo": true,
+     "kiosk_preset": "kfc_rice_bowl",
+     "desc": "濃郁蒜香奶油白醬搭配金黃無骨脆雞與雞汁風味飯，飽足感滿分",
+     "img": "https://i.ibb.co/x81LMb3H/Gemini-Generated-Image-tcpfwctcpfwctcpf.jpg"
+    },
+    {
+     "id": "m812",
+     "name": "6塊雞歡聚分享餐",
+     "category": "多人歡聚桶",
+     "price": 479,
+     "desc": "咔啦脆雞 6 塊 ＋ 香酥脆薯（大）＋ 雙色轉轉QQ球 ＋ 百事可樂（1.25L）",
+     "img": "https://i.ibb.co/Fb7bmdSK/Gemini-Generated-Image-qdouw1qdouw1qdou.jpg"
+    },
+    {
+     "id": "m813",
+     "name": "8塊雞半半桶（無骨＋有骨）",
+     "category": "多人歡聚桶",
+     "price": 449,
+     "desc": "咔啦脆雞 4 塊 ＋ 爆脆無骨雞腿霸 4 塊（附雙沾醬），一次享受雙重口感",
+     "img": "https://i.ibb.co/WpWw3Yyy/Gemini-Generated-Image-3n6yph3n6yph3n6y.jpg"
+    },
+    {
+     "id": "m814",
+     "name": "12塊雞半半桶（無骨＋有骨）",
+     "category": "多人歡聚桶",
+     "price": 599,
+     "desc": "12 塊招牌咔啦脆雞大滿貫，家庭聚餐與派對歡聚首選",
+     "img": "https://i.ibb.co/Xf9R1kZ7/Gemini-Generated-Image-h3qfzsh3qfzsh3qf.jpg"
+    },
+    {
+     "id": "m815",
+     "name": "超極酥原味蛋撻（單顆）",
+     "category": "蛋撻＆甜點",
+     "price": 49,
+     "is_drink": false,
+     "desc": "163 層手工酥脆撻皮搭配香濃滑嫩奶蛋內餡，現烤出爐招牌必點",
+     "img": "https://i.ibb.co/Tzcrtvq/Gemini-Generated-Image-v28e8vv28e8vv28e.jpg"
+    },
+    {
+     "id": "m816",
+     "name": "超極酥蛋撻禮盒（6入）",
+     "category": "蛋撻＆甜點",
+     "price": 257,
+     "kiosk_preset": "kfc_eggtart_box",
+     "desc": "6 顆現烤超極酥蛋撻精緻禮盒裝，可選原味或雙色綜合口味",
+     "img": "https://i.ibb.co/rKg6NyNr/Gemini-Generated-Image-16mx2c16mx2c16mx.jpg"
+    },
+    {
+     "id": "m817",
+     "name": "雙色轉轉QQ球",
+     "category": "蛋撻＆甜點",
+     "price": 55,
+     "is_drink": false,
+     "desc": "金黃地瓜球與紫薯地瓜球外酥內Q彈，越嚼越香甜",
+     "img": "https://i.ibb.co/7xxWsSck/Gemini-Generated-Image-tkss1qtkss1qtkss.jpg"
+    },
+    {
+     "id": "m818",
+     "name": "香酥脆薯（大）",
+     "category": "點心＆配餐",
+     "price": 66,
+     "desc": "外層微脆馬鈴薯條現炸金黃，搭配炸雞與漢堡絕配",
+     "img": "https://i.ibb.co/gMr12JGT/Gemini-Generated-Image-y29lwky29lwky29l.jpg"
+    },
+    {
+     "id": "m819",
+     "name": "上校雞塊（8塊）",
+     "category": "點心＆配餐",
+     "price": 92,
+     "kiosk_preset": "nuggets",
+     "desc": "嚴選優質雞肉製成外酥內嫩上校雞塊 8 塊（附糖醋醬）",
+     "img": "https://i.ibb.co/sphhT98q/Gemini-Generated-Image-q8xw01q8xw01q8xw.jpg"
+    },
+    {
+     "id": "m820",
+     "name": "雞汁風味飯",
+     "category": "點心＆配餐",
+     "price": 45,
+     "desc": "香濃上校特製雞汁拌入粒粒分明台灣白米飯",
+     "img": "https://i.ibb.co/0RmvSP7K/2026-11-28-162312.jpg"
+    },
+    {
+     "id": "m821",
+     "name": "新奧爾良烤雞翅（2塊）",
+     "category": "點心＆配餐",
+     "price": 55,
+     "desc": "獨家紐奧良香料醃漬烘烤，微辣帶甜吮指回味",
+     "img": "https://i.ibb.co/B5Cx9xX4/Gemini-Generated-Image-9v70cu9v70cu9v70.jpg"
+    },
+    {
+     "id": "m822",
+     "name": "百事可樂（中）",
+     "category": "飲料＆湯品",
+     "price": 38,
+     "is_drink": true,
+     "desc": "暢快沁涼經典氣泡百事可樂",
+     "img": "https://i.ibb.co/kg1hfmjg/Gemini-Generated-Image-vqgvx2vqgvx2vqgv.jpg"
+    },
+    {
+     "id": "m823",
+     "name": "冰無糖茉莉綠茶（中）",
+     "category": "飲料＆湯品",
+     "price": 38,
+     "is_drink": true,
+     "desc": "淡雅茉莉花香搭配回甘無糖綠茶，清爽解膩",
+     "img": "https://i.ibb.co/JjkKn1VT/Gemini-Generated-Image-v4mgiv4mgiv4mgiv.jpg"
+    },
+    {
+     "id": "m824",
+     "name": "玉米濃湯（大）",
+     "category": "飲料＆湯品",
+     "price": 52,
+     "is_drink": false,
+     "desc": "香濃奶香濃湯搭配飽滿甜玉米粒與火腿丁",
+     "img": "https://i.ibb.co/7JWrdv62/Gemini-Generated-Image-44hz2p44hz2p44hz.jpg"
+    },
+    {
+     "id": "m825",
+     "name": "花生起司蛋堡",
+     "category": "早餐",
+     "price": 55,
+     "kiosk_preset": "kfc_breakfast_burger",
+     "desc": "香濃花生醬搭配切達起司與現煎嫩蛋（08:00–10:30 供應）",
+     "img": "https://i.ibb.co/pry67748/Gemini-Generated-Image-3or7fa3or7fa3or7.jpg"
+    },
+    {
+     "id": "m826",
+     "name": "吮指脆雞燒餅",
+     "category": "早餐",
+     "price": 65,
+     "kiosk_preset": "kfc_breakfast_burger",
+     "desc": "鮮嫩原塊雞排搭配現煎太陽蛋與美乃滋（08:00–10:30 供應）",
+     "img": "https://i.ibb.co/XRGrHxY/Gemini-Generated-Image-q5mqynq5mqynq5mq.jpg"
+    }
+   ]
+  },
+  {
+   "id": "r11",
+   "name": "必勝客 Pizza Hut（霧峰中正店）",
+   "category": "披薩",
+   "rating": 4.8,
+   "reviews": "1,100+",
+   "delivery_time": "25–35 分鐘",
+   "pickup_time": "15–20 分鐘",
+   "distance": "1.1 公里",
+   "address": "台中市霧峰區中正路918號",
+   "min_order": 150,
+   "hours": "11:00–22:30",
+   "notice": "比薩現點現烤約需 15 分鐘；點選比薩可開啟點餐機模式自由選擇「小比薩 / 大比薩」、餅皮升級（芝心/松露）與起司加量。",
+   "cover": "https://i.ibb.co/fV5TWqKv/Gemini-Generated-Image-9o38b79o38b79o38.jpg",
+   "tags": [
+    "和風章魚燒",
+    "芝心餅皮",
+    "超級總匯",
+    "冰藏起司塔"
+   ],
+   "combo_brand": "pizzahut",
+   "custom_categories": [
+    "全部",
+    "經典口味比薩",
+    "海陸奢華比薩",
+    "個人比薩",
+    "熱烤副食拼盤",
+    "巴斯克＆甜點",
+    "飲料"
+   ],
+   "custom_addons": {
+    "加購BBQ烤雞(2翅2腿)": 115,
+    "加購黃金和風鱈魚塊(5塊)": 85,
+    "加購薯金幣(小份)": 49,
+    "加購冰藏起司塔(1顆)": 65
+   },
+   "menu": [
+    {
+     "id": "m1101",
+     "name": "和風章魚燒比薩",
+     "category": "經典口味比薩",
+     "price": 460,
+     "allow_combo": true,
+     "kiosk_preset": "ph_pizza_seafood",
+     "desc": "鮮美章魚塊、彈牙花枝搭配照燒醬、美乃滋與舞動柴魚片，必勝客銷售冠軍",
+     "img": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1102",
+     "name": "超級總匯比薩",
+     "category": "經典口味比薩",
+     "price": 460,
+     "allow_combo": true,
+     "kiosk_preset": "ph_pizza_classic",
+     "desc": "美式臘腸、義大利肉腸、火腿、牛肉丸搭配青椒、洋蔥、蘑菇與莫札瑞拉起司",
+     "img": "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1103",
+     "name": "夏威夷比薩",
+     "category": "經典口味比薩",
+     "price": 370,
+     "allow_combo": true,
+     "kiosk_preset": "ph_pizza_classic",
+     "desc": "嚴選煙燻火腿片搭配酸甜多汁鳳梨塊與香濃牽絲莫札瑞拉起司，大小朋友最愛",
+     "img": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1104",
+     "name": "鐵板雙牛比薩",
+     "category": "經典口味比薩",
+     "price": 460,
+     "allow_combo": true,
+     "kiosk_preset": "ph_pizza_meat",
+     "desc": "黑胡椒牛柳與鮮嫩牛肉丸雙重享受，搭配蘑菇、洋蔥與濃郁黑胡椒醬汁",
+     "img": "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1105",
+     "name": "韓式泡菜燒肉比薩",
+     "category": "經典口味比薩",
+     "price": 430,
+     "allow_combo": true,
+     "kiosk_preset": "ph_pizza_meat",
+     "desc": "道地酸辣韓式泡菜搭配秘製照燒豬肉片與青蔥，微辣開胃超涮嘴",
+     "img": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1106",
+     "name": "四小福比薩（素食可）",
+     "category": "經典口味比薩",
+     "price": 370,
+     "allow_combo": true,
+     "kiosk_preset": "ph_pizza_classic",
+     "desc": "香甜玉米粒、鮮嫩蘑菇、青椒與黑橄欖搭配雙倍起司，清爽不膩口",
+     "img": "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1107",
+     "name": "海鮮比薩",
+     "category": "海陸奢華比薩",
+     "price": 490,
+     "allow_combo": true,
+     "kiosk_preset": "ph_pizza_seafood",
+     "desc": "鮮甜大蝦仁、Q彈花枝圈、蟹味絲搭配香濃起司與新鮮洋蔥，滿滿海味",
+     "img": "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1108",
+     "name": "星級白醬海鮮比薩",
+     "category": "海陸奢華比薩",
+     "price": 520,
+     "allow_combo": true,
+     "kiosk_preset": "ph_pizza_seafood",
+     "desc": "法式奶油白醬基底鋪滿鮮蝦、干貝與花枝，融合帕瑪森與莫札瑞拉起司",
+     "img": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1109",
+     "name": "德國農夫香腸比薩",
+     "category": "海陸奢華比薩",
+     "price": 490,
+     "allow_combo": true,
+     "kiosk_preset": "ph_pizza_meat",
+     "desc": "煙燻德式香腸切片搭配培根、馬鈴薯丁與濃郁切達起司醬，歐式豪邁風味",
+     "img": "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1110",
+     "name": "炙燒明太子嫩雞比薩",
+     "category": "海陸奢華比薩",
+     "price": 520,
+     "allow_combo": true,
+     "kiosk_preset": "ph_pizza_meat",
+     "desc": "鮮嫩照燒雞腿肉淋上日本明太子美乃滋高溫炙燒，鹹香濃郁層次豐富",
+     "img": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1111",
+     "name": "和風章魚燒個人比薩（6吋）",
+     "category": "個人比薩",
+     "price": 135,
+     "kiosk_preset": "ph_pizza_seafood",
+     "desc": "獨享剛剛好！經典和風章魚燒個人 6 吋比薩，現點現烤熱騰騰出爐",
+     "img": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1112",
+     "name": "夏威夷個人比薩（6吋）",
+     "category": "個人比薩",
+     "price": 115,
+     "kiosk_preset": "ph_pizza_classic",
+     "desc": "煙燻火腿與酸甜鳳梨搭配香濃起司，一人獨享超滿足",
+     "img": "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1113",
+     "name": "雙層美式臘腸個人比薩（6吋）",
+     "category": "個人比薩",
+     "price": 125,
+     "kiosk_preset": "ph_pizza_meat",
+     "desc": "滿滿微辣美式臘腸鋪滿金黃餅皮，經典美式濃郁滋味",
+     "img": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1114",
+     "name": "個人比薩超值獨享套餐",
+     "category": "個人比薩",
+     "price": 189,
+     "kiosk_preset": "ph_pizza_classic",
+     "desc": "6吋個人比薩＋黃金和風鱈魚塊(3塊)＋薯金幣＋330ml 罐裝百事可樂",
+     "img": "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1115",
+     "name": "HOT 燒大拼盤（聚餐必點）",
+     "category": "熱烤副食拼盤",
+     "price": 499,
+     "desc": "BBQ厚燒醬烤腿排(4塊)＋黃金和風鱈魚塊(8塊)＋德國芝心腸(6條)＋薯金幣",
+     "img": "https://images.unsplash.com/photo-1626645738196-c2a7c87a8f58?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1116",
+     "name": "BBQ 厚燒醬烤雞腿翅（4翅4腿）",
+     "category": "熱烤副食拼盤",
+     "price": 220,
+     "desc": "特調美式煙燻 BBQ 醬汁刷烤入味，外皮微焦鮮嫩多汁",
+     "img": "https://images.unsplash.com/photo-1626645738196-c2a7c87a8f58?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1117",
+     "name": "黃金和風鱈魚塊（10塊）",
+     "category": "熱烤副食拼盤",
+     "price": 145,
+     "desc": "嚴選深海阿拉斯加鱈魚烘烤金黃酥脆，附特製塔塔沾醬",
+     "img": "https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1118",
+     "name": "德國芝心腸（6條）",
+     "category": "熱烤副食拼盤",
+     "price": 135,
+     "desc": "脆彈德式香腸咬開流出香濃切達起司，大人小孩都愛吃",
+     "img": "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1119",
+     "name": "黃金薯金幣（大份）",
+     "category": "熱烤副食拼盤",
+     "price": 79,
+     "desc": "一口大小金黃酥脆薯餅，免油炸烘烤清爽不油膩",
+     "img": "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1120",
+     "name": "冰藏起司塔（6入禮盒）",
+     "category": "巴斯克＆甜點",
+     "price": 329,
+     "is_drink": false,
+     "desc": "法國與紐西蘭雙重乳酪低溫烘烤，冰涼綿密如冰淇淋般入口即化",
+     "img": "https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1121",
+     "name": "半熟起司塔（單顆）",
+     "category": "巴斯克＆甜點",
+     "price": 65,
+     "is_drink": false,
+     "desc": "酥脆塔皮盛裝濃郁流心乳酪餡，餐後甜點最佳選擇",
+     "img": "https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1122",
+     "name": "濃郁巴斯克生日蛋糕（8吋）",
+     "category": "巴斯克＆甜點",
+     "price": 888,
+     "is_drink": false,
+     "desc": "焦糖微苦外皮與濕潤綿密乳酪內餡，慶生聚會人氣甜點",
+     "img": "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1123",
+     "name": "百事可樂（1.25L 分享瓶）",
+     "category": "飲料",
+     "price": 55,
+     "is_drink": true,
+     "desc": "聚餐分享必備冰涼氣泡百事可樂",
+     "img": "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1124",
+     "name": "七喜汽水（1.25L 分享瓶）",
+     "category": "飲料",
+     "price": 55,
+     "is_drink": true,
+     "desc": "清爽檸檬萊姆氣泡飲，搭配起司比薩最解膩",
+     "img": "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=400&q=80"
+    }
+   ]
+  },
+  {
+   "id": "r2",
+   "name": "茶語軒手搖專門店（霧峰樹仁店）",
+   "category": "手搖飲",
+   "rating": 4.9,
+   "reviews": "1,400+",
+   "delivery_time": "15–20 分鐘",
+   "pickup_time": "5–10 分鐘",
+   "distance": "0.5 公里",
+   "address": "台中市霧峰區樹仁路88號",
+   "min_order": 80,
+   "hours": "10:00–22:00",
+   "notice": "黑糖珍珠每日限量現熬，微冰微糖為黃金比例。",
+   "cover": "https://images.unsplash.com/photo-1558857563-b371033873b8?auto=format&fit=crop&w=900&q=80",
+   "tags": [
+    "黑糖珍珠",
+    "小農鮮奶",
+    "高評價"
+   ],
+   "menu": [
+    {
+     "id": "m201",
+     "name": "黑糖珍珠鮮奶茶",
+     "category": "飲料",
+     "price": 70,
+     "is_drink": true,
+     "desc": "手炒黑糖慢熬珍珠配小農鮮乳，濃郁香甜",
+     "img": "https://images.unsplash.com/photo-1558857563-b371033873b8?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m202",
+     "name": "四季春青茶",
+     "category": "飲料",
+     "price": 40,
+     "is_drink": true,
+     "desc": "台灣高山現萃清香回甘，無糖也好喝",
+     "img": "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m203",
+     "name": "下午茶雙人微醺組",
+     "category": "套餐",
+     "price": 180,
+     "is_drink": true,
+     "desc": "黑糖珍珠鮮奶茶2杯＋手作鮮奶酪1份",
+     "img": "https://images.unsplash.com/photo-1558857563-b371033873b8?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m204",
+     "name": "伯爵茶生乳捲",
+     "category": "甜點",
+     "price": 85,
+     "is_drink": false,
+     "desc": "淡雅佛手柑茶香鮮奶油配綿密蛋糕體",
+     "img": "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=400&q=80"
+    }
+   ]
+  },
+  {
+   "id": "r10",
+   "name": "漢堡王 Burger King（台中大里店）",
+   "category": "速食",
+   "rating": 4.6,
+   "reviews": "920+",
+   "delivery_time": "20–30 分鐘",
+   "pickup_time": "10–15 分鐘",
+   "distance": "2.6 公里",
+   "address": "台中市大里區國光路二段500號",
+   "min_order": 120,
+   "hours": "10:30–22:00",
+   "notice": "招牌火烤牛肉漢堡現點現烤，保留炭火香氣。",
+   "cover": "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=80",
+   "tags": [
+    "火烤華堡",
+    "花生培根",
+    "美式風味"
+   ],
+   "menu": [
+    {
+     "id": "m1001",
+     "name": "經典火烤華堡",
+     "category": "主食",
+     "price": 139,
+     "desc": "5 吋大份量火烤純牛肉排搭配鮮切番茄、洋蔥與美乃滋",
+     "img": "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1002",
+     "name": "美式花生培根脆雞堡餐",
+     "category": "套餐",
+     "price": 215,
+     "desc": "香濃花生醬配酥脆培根與雞腿排，附中薯與可樂",
+     "img": "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1003",
+     "name": "香濃巧克力聖代",
+     "category": "甜點",
+     "price": 55,
+     "desc": "霜淇淋淋上濃郁巧克力醬",
+     "img": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1004",
+     "name": "冰鎮七喜（中）",
+     "category": "飲料",
+     "price": 40,
+     "is_drink": true,
+     "desc": "清爽檸檬萊姆氣泡飲",
+     "img": "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=400&q=80"
+    }
+   ]
+  },
+  {
+   "id": "r12",
+   "name": "達美樂 Domino's Pizza（大里國光店）",
+   "category": "披薩",
+   "rating": 4.7,
+   "reviews": "840+",
+   "delivery_time": "25–35 分鐘",
+   "pickup_time": "12–18 分鐘",
+   "distance": "2.8 公里",
+   "address": "台中市大里區國光路二段668號",
+   "min_order": 150,
+   "hours": "11:00–22:00",
+   "notice": "手拍鬆軟餅皮現做，可加選起司火山與芝心升級。",
+   "cover": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=900&q=80",
+   "tags": [
+    "手拍披薩",
+    "熔岩巧克力",
+    "雙人派對"
+   ],
+   "menu": [
+    {
+     "id": "m1201",
+     "name": "超級豪華大披薩",
+     "category": "主食",
+     "price": 680,
+     "desc": "美式臘腸、牛肉丁、蘑菇、洋蔥、青椒與牽絲起司",
+     "img": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1202",
+     "name": "雙人派對歡樂餐",
+     "category": "套餐",
+     "price": 499,
+     "desc": "9 吋披薩任選＋香烤雞條＋蒜香起司球＋可樂",
+     "img": "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1203",
+     "name": "爆漿熔岩巧克力蛋糕",
+     "category": "甜點",
+     "price": 110,
+     "desc": "熱騰騰酥脆外層切開流出香濃巧克力岩漿",
+     "img": "https://images.unsplash.com/photo-1564355808539-22fda35bed7e?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m1204",
+     "name": "雪碧（1.25L）",
+     "category": "飲料",
+     "price": 55,
+     "is_drink": true,
+     "desc": "大瓶暢飲氣泡飲",
+     "img": "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=400&q=80"
+    }
+   ]
+  },
+  {
+   "id": "r3",
+   "name": "一風堂職人拉麵（台中霧峰店）",
+   "category": "日式料理",
+   "rating": 4.8,
+   "reviews": "1,050+",
+   "delivery_time": "25–35 分鐘",
+   "pickup_time": "12–18 分鐘",
+   "distance": "1.4 公里",
+   "address": "台中市霧峰區林森路662號",
+   "min_order": 150,
+   "hours": "11:30–21:30",
+   "notice": "外送拉麵全面採湯麵分離包裝，保留彈牙口感。",
+   "cover": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=900&q=80",
+   "tags": [
+    "濃厚豚骨",
+    "湯麵分離",
+    "唐揚雞"
+   ],
+   "menu": [
+    {
+     "id": "m301",
+     "name": "赤丸濃厚豚骨拉麵",
+     "category": "主食",
+     "price": 260,
+     "desc": "熬煮 14 小時豚骨湯頭配特製辣味噌與黑蒜香油",
+     "img": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m302",
+     "name": "極上拉麵豪華套餐",
+     "category": "套餐",
+     "price": 340,
+     "desc": "招牌豚骨拉麵＋日式唐揚雞＋冷泡綠茶",
+     "img": "https://images.unsplash.com/photo-1557872943-16a5ac26437e?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m303",
+     "name": "宇治抹茶紅豆布丁",
+     "category": "甜點",
+     "price": 90,
+     "desc": "京都宇治抹茶粉手工製作，茶韻濃厚",
+     "img": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m304",
+     "name": "日式冷泡玄米茶",
+     "category": "飲料",
+     "price": 55,
+     "is_drink": true,
+     "desc": "無糖解膩、帶有焙炒玄米香氣",
+     "img": "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=400&q=80"
+    }
+   ]
+  },
+  {
+   "id": "r9",
+   "name": "摩斯漢堡 MOS Burger（霧峰中正店）",
+   "category": "速食",
+   "rating": 4.7,
+   "reviews": "760+",
+   "delivery_time": "15–25 分鐘",
+   "pickup_time": "8–12 分鐘",
+   "distance": "0.9 公里",
+   "address": "台中市霧峰區中正路942號",
+   "min_order": 100,
+   "hours": "06:00–22:00",
+   "notice": "米漢堡現點現做，摩斯紅茶可於備註加附新鮮檸檬片。",
+   "cover": "https://images.unsplash.com/photo-1550547660-d945f859349?auto=format&fit=crop&w=900&q=80",
+   "tags": [
+    "米漢堡",
+    "摩斯紅茶",
+    "現點現做"
+   ],
+   "menu": [
+    {
+     "id": "m901",
+     "name": "海洋珍珠堡",
+     "category": "主食",
+     "price": 85,
+     "desc": "鮮蝦與花枝酥炸天婦羅夾入台灣在地香Q米餅",
+     "img": "https://images.unsplash.com/photo-1550547660-d945f859349?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m902",
+     "name": "燒肉珍珠堡套餐",
+     "category": "套餐",
+     "price": 165,
+     "desc": "特製醬燒牛肉米漢堡＋方塊薯餅＋大杯冰紅茶",
+     "img": "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m903",
+     "name": "方塊薯餅（3入）",
+     "category": "甜點",
+     "price": 45,
+     "desc": "金黃酥脆一口大小馬鈴薯餅",
+     "img": "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m904",
+     "name": "大杯冰摩斯紅茶",
+     "category": "飲料",
+     "price": 45,
+     "is_drink": true,
+     "desc": "經典東爵紅茶配方，甘醇順口",
+     "img": "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=400&q=80"
+    }
+   ]
+  },
+  {
+   "id": "r4",
+   "name": "日光烘焙咖啡館（霧峰光復店）",
+   "category": "甜點咖啡",
+   "rating": 4.9,
+   "reviews": "620+",
+   "delivery_time": "20–30 分鐘",
+   "pickup_time": "10–15 分鐘",
+   "distance": "1.8 公里",
+   "address": "台中市霧峰區新生路102號",
+   "min_order": 120,
+   "hours": "08:30–19:30",
+   "notice": "精品咖啡均為中深焙現磨，手工蛋糕每日限量。",
+   "cover": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80",
+   "tags": [
+    "精品咖啡",
+    "巴斯克乳酪",
+    "早午餐"
+   ],
+   "menu": [
+    {
+     "id": "m401",
+     "name": "燻鮭魚酪梨酸種吐司",
+     "category": "主食",
+     "price": 195,
+     "desc": "挪威燻鮭魚與新鮮酪梨切片搭配手作酸種麵包",
+     "img": "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m402",
+     "name": "巴斯克焦香乳酪蛋糕",
+     "category": "甜點",
+     "price": 130,
+     "desc": "外層微焦、內裡半熟綿密乳酪香氣",
+     "img": "https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m403",
+     "name": "西西里檸檬氣泡美式",
+     "category": "飲料",
+     "price": 115,
+     "is_drink": true,
+     "desc": "義式濃縮搭配屏東九如新鮮檸檬汁與細緻氣泡",
+     "img": "https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m404",
+     "name": "悠閒早午餐獨享組",
+     "category": "套餐",
+     "price": 280,
+     "desc": "酸種吐司＋巴斯克蛋糕＋美式咖啡",
+     "img": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=400&q=80"
+    }
+   ]
+  },
+  {
+   "id": "r6",
+   "name": "鮮果茶研所 Fruit Lab（朝陽店）",
+   "category": "手搖飲",
+   "rating": 4.8,
+   "reviews": "890+",
+   "delivery_time": "15–20 分鐘",
+   "pickup_time": "5–10 分鐘",
+   "distance": "0.4 公里",
+   "address": "台中市霧峰區吉峰路75號",
+   "min_order": 80,
+   "hours": "10:00–21:30",
+   "notice": "新鮮水果每日現切，楊枝甘露固定冰沙口感。",
+   "cover": "https://images.unsplash.com/photo-1546173159-315724a31696?auto=format&fit=crop&w=900&q=80",
+   "tags": [
+    "楊枝甘露",
+    "新鮮果粒",
+    "芝士奶蓋"
+   ],
+   "menu": [
+    {
+     "id": "m601",
+     "name": "滿杯楊枝甘露",
+     "category": "飲料",
+     "price": 85,
+     "is_drink": true,
+     "desc": "愛文芒果冰沙搭配西米露與新鮮紅柚果肉",
+     "img": "https://images.unsplash.com/photo-1546173159-315724a31696?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m602",
+     "name": "芝芝葡萄果粒茶",
+     "category": "飲料",
+     "price": 80,
+     "is_drink": true,
+     "desc": "現剝巨峰葡萄加上鹹甜起司奶蓋",
+     "img": "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m603",
+     "name": "鮮果冰茶午茶套組",
+     "category": "套餐",
+     "price": 150,
+     "is_drink": true,
+     "desc": "水果茶一杯＋法式檸檬塔一顆",
+     "img": "https://images.unsplash.com/photo-1546173159-315724a31696?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m604",
+     "name": "法式酸甜檸檬塔",
+     "category": "甜點",
+     "price": 80,
+     "is_drink": false,
+     "desc": "手工酥脆塔皮配滑順檸檬凝乳",
+     "img": "https://images.unsplash.com/photo-1519915028121-7d3463d20b13?auto=format&fit=crop&w=400&q=80"
+    }
+   ]
+  },
+  {
+   "id": "r1",
+   "name": "漢堡狂熱 Burger Fever（大里店）",
+   "category": "速食",
+   "rating": 4.8,
+   "reviews": "710+",
+   "delivery_time": "20–30 分鐘",
+   "pickup_time": "10–15 分鐘",
+   "distance": "2.1 公里",
+   "address": "台中市大里區益民路二段180號",
+   "min_order": 120,
+   "hours": "11:00–22:30",
+   "notice": "手打牛肉漢堡現煎約需 10 分鐘，起司控必點。",
+   "cover": "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?auto=format&fit=crop&w=900&q=80",
+   "tags": [
+    "手打牛肉",
+    "起司瀑布",
+    "美式漢堡"
+   ],
+   "menu": [
+    {
+     "id": "m101",
+     "name": "經典雙層起司牛肉堡",
+     "category": "主食",
+     "price": 165,
+     "desc": "雙層手打牛肉搭配切達起司與焦糖洋蔥",
+     "img": "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m102",
+     "name": "酥脆轟炸雞腿排套餐",
+     "category": "套餐",
+     "price": 230,
+     "desc": "厚切雞腿堡＋黃金脆薯＋中杯檸檬可樂",
+     "img": "https://images.unsplash.com/photo-1606755962773-d324e0a13086?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m103",
+     "name": "冰鎮檸檬可樂",
+     "category": "飲料",
+     "price": 45,
+     "is_drink": true,
+     "desc": "清爽氣泡搭配新鮮檸檬片",
+     "img": "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m104",
+     "name": "焦糖肉桂吉拿棒",
+     "category": "甜點",
+     "price": 75,
+     "desc": "現炸酥脆裹上肉桂糖粉與焦糖淋醬",
+     "img": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=80"
+    }
+   ]
+  },
+  {
+   "id": "r5",
+   "name": "炸雞大亨 Crispy King（霧峰店）",
+   "category": "速食",
+   "rating": 4.6,
+   "reviews": "540+",
+   "delivery_time": "20–30 分鐘",
+   "pickup_time": "10–15 分鐘",
+   "distance": "1.2 公里",
+   "address": "台中市霧峰區中正路760號",
+   "min_order": 100,
+   "hours": "15:00–01:00",
+   "notice": "宵夜人氣炸物，無骨炸雞採用鮮嫩雞腿肉。",
+   "cover": "https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=900&q=80",
+   "tags": [
+    "蒜香炸雞",
+    "宵夜首選",
+    "派對桶"
+   ],
+   "menu": [
+    {
+     "id": "m501",
+     "name": "蒜香脆皮無骨炸雞",
+     "category": "主食",
+     "price": 150,
+     "desc": "秘製蒜味醬汁裹上酥脆外皮，一口接一口",
+     "img": "https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m502",
+     "name": "雙人狂歡炸雞套餐",
+     "category": "套餐",
+     "price": 320,
+     "desc": "炸雞6塊＋黃金脆薯＋古早味冰紅茶2杯",
+     "img": "https://images.unsplash.com/photo-1626645738196-c2a7c87a8f58?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m503",
+     "name": "蜂蜜芥末帶皮薯條",
+     "category": "甜點",
+     "price": 65,
+     "desc": "現炸帶皮馬鈴薯條附蜂蜜芥末醬",
+     "img": "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+     "id": "m504",
+     "name": "古早味冰紅茶",
+     "category": "飲料",
+     "price": 35,
+     "is_drink": true,
+     "desc": "決明子香氣清爽解油膩",
+     "img": "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=400&q=80"
+    }
+   ]
+  }
+ ],
+ "BRAND_COMBOS": {
+  "mcd": [
+   {
+    "id": "single",
+    "label": "單點主餐",
+    "price": 0,
+    "desc": "僅單點此項主餐",
+    "hasFries": false,
+    "hasSauce": false
+   },
+   {
+    "id": "classic",
+    "label": "A 經典配餐（中薯 + $38飲）",
+    "price": 65,
+    "desc": "人氣黃金中薯搭配中杯飲品",
+    "hasFries": true,
+    "hasSauce": false
+   },
+   {
+    "id": "mcflurry",
+    "label": "B 炫冰配餐（OREO冰炫風 + 小薯 + $38飲）",
+    "price": 99,
+    "desc": "冰炫風配小薯與中杯飲品",
+    "hasFries": false,
+    "hasSauce": false
+   },
+   {
+    "id": "nugget6",
+    "label": "C 豪吃配餐（6塊麥克鷄塊 + 小薯 + $38飲）",
+    "price": 99,
+    "desc": "6塊鷄塊附沾醬＋小薯＋中杯飲品",
+    "hasFries": false,
+    "hasSauce": true
+   }
+  ],
+  "kfc": [
+   {
+    "id": "single",
+    "label": "單點主餐",
+    "price": 0,
+    "desc": "僅單點此項主餐",
+    "hasFries": false,
+    "hasSauce": false
+   },
+   {
+    "id": "kfc_a",
+    "label": "A 經典配餐（香酥脆薯(中) + 中杯飲）",
+    "price": 56,
+    "desc": "金黃香酥脆薯搭配中杯飲料",
+    "hasFries": true,
+    "hasSauce": false
+   },
+   {
+    "id": "kfc_b",
+    "label": "B 雞汁飯配餐（雞汁風味飯 + 中杯飲）",
+    "price": 56,
+    "desc": "香Q雞汁風味飯搭配中杯飲料",
+    "hasFries": false,
+    "hasSauce": false
+   },
+   {
+    "id": "kfc_c",
+    "label": "C 雙享配餐（超極酥原味蛋撻 + 脆薯(小) + 中杯飲）",
+    "price": 82,
+    "desc": "招牌蛋撻＋小份脆薯＋中杯飲料",
+    "hasFries": false,
+    "hasSauce": false
+   },
+   {
+    "id": "kfc_xl",
+    "label": "XL 全明星配餐（咔啦脆雞1塊 + 脆薯 + 蛋撻 + 中杯飲）",
+    "price": 118,
+    "desc": "超飽足 4 件套全明星豪華組合",
+    "hasFries": true,
+    "hasSauce": false
+   }
+  ],
+  "pizzahut": [
+   {
+    "id": "single",
+    "label": "9吋小比薩（鬆厚餅皮）",
+    "price": 0,
+    "desc": "適合 2–3 人享用（單點原價）",
+    "hasFries": false,
+    "hasSauce": false
+   },
+   {
+    "id": "ph_small_cheese",
+    "label": "9吋小比薩 · 升級經典芝心餅皮",
+    "price": 75,
+    "desc": "餅皮外圈包覆滿滿香濃莫札瑞拉芝心起司",
+    "hasFries": false,
+    "hasSauce": false
+   },
+   {
+    "id": "ph_large",
+    "label": "13吋大比薩（鬆厚餅皮）",
+    "price": 260,
+    "desc": "適合 4–6 人派對聚餐大份量",
+    "hasFries": false,
+    "hasSauce": false
+   },
+   {
+    "id": "ph_large_cheese",
+    "label": "13吋大比薩 · 升級經典芝心餅皮",
+    "price": 360,
+    "desc": "13吋大比薩搭配經典牽絲芝心餅皮",
+    "hasFries": false,
+    "hasSauce": false
+   },
+   {
+    "id": "ph_large_truffle",
+    "label": "13吋大比薩 · 升級帕瑪森松露餅皮",
+    "price": 375,
+    "desc": "頂級義式黑松露醬融合帕瑪森起司餅皮",
+    "hasFries": false,
+    "hasSauce": false
+   }
+  ]
+ },
+ "BRAND_DRINKS": {
+  "mcd": [
+   "可口可樂（中）",
+   "無糖綠茶（冰/中）",
+   "檸檬風味紅茶（冰/中）",
+   "雪碧（中）",
+   "熱美式咖啡（+$10）"
+  ],
+  "kfc": [
+   "百事可樂（中）",
+   "冰無糖茉莉綠茶（中）",
+   "七喜（中）",
+   "冰檸檬紅茶（中）",
+   "經典冰拿鐵（+$15）"
+  ],
+  "pizzahut": [
+   "無需加購飲料",
+   "百事可樂 1.25L（+$45）",
+   "七喜汽水 1.25L（+$45）",
+   "飛想茶檸檬紅茶 1.25L（+$45）"
+  ]
+ },
+ "BRAND_SAUCES": {
+  "mcd": [
+   "糖醋醬",
+   "蜂蜜芥末醬",
+   "泰式香辣醬",
+   "不需要沾醬"
+  ],
+  "kfc": [
+   "糖醋醬",
+   "蜂蜜芥末醬",
+   "椒鹽粉包",
+   "不需要沾醬"
+  ],
+  "pizzahut": [
+   "隨餐附辣椒粉包與胡椒包",
+   "不需要調味粉包"
+  ]
+ },
+ "KIOSK_PRESETS": {
+  "big_mac": [
+   {
+    "name": "三層芝麻麵包",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "100% 純牛肉片（基本雙層）",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 35
+   },
+   {
+    "name": "經典大麥克醬",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "爽脆切絲生菜",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "切達吉事片",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 15
+   },
+   {
+    "name": "酸黃瓜片",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "脫水洋蔥丁",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   }
+  ],
+  "double_cheeseburger": [
+   {
+    "name": "漢堡麵包",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "100% 純牛肉片（基本雙層）",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 35
+   },
+   {
+    "name": "切達吉事片（基本雙片）",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 15
+   },
+   {
+    "name": "番茄醬與黃芥末醬",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "酸黃瓜片",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "脫水洋蔥丁",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   }
+  ],
+  "quarter_pounder": [
+   {
+    "name": "芝麻漢堡麵包",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "四盎司純牛肉排",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 45
+   },
+   {
+    "name": "切達吉事片",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 15
+   },
+   {
+    "name": "番茄醬與黃芥末醬",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "新鮮洋蔥絲",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "酸黃瓜片",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   }
+  ],
+  "spicy_chicken": [
+   {
+    "name": "芝麻漢堡麵包",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "整塊去骨辣味鷄腿排",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 40
+   },
+   {
+    "name": "特調美乃滋醬",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "新鮮美生菜",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   }
+  ],
+  "filet_o_fish": [
+   {
+    "name": "蒸漢堡麵包",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "阿拉斯加酥炸鱈魚排",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 30
+   },
+   {
+    "name": "經典酸甜塔塔醬",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "切達吉事片",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 15
+   }
+  ],
+  "angus_blt": [
+   {
+    "name": "法式布里歐麵包",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "4盎司紐澳安格斯黑牛排",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 50
+   },
+   {
+    "name": "煙燻厚切培根",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 20
+   },
+   {
+    "name": "原葉生菜與牛番茄片",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "特製燒烤風味醬",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   }
+  ],
+  "mushroom_angus": [
+   {
+    "name": "法式布里歐麵包",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "4盎司紐澳安格斯黑牛排",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 50
+   },
+   {
+    "name": "法式香炒切片蕈菇醬",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 15
+   },
+   {
+    "name": "白切達起司片",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 15
+   }
+  ],
+  "blt_chicken": [
+   {
+    "name": "法式布里歐麵包",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "香料香烙去骨鷄腿排",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 45
+   },
+   {
+    "name": "煙燻厚切培根",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 20
+   },
+   {
+    "name": "原葉生菜與牛番茄片",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   }
+  ],
+  "breakfast_muffin": [
+   {
+    "name": "天然酵母滿福麵包／焙果",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "香煎豬肉片／嫩蛋主料",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 25
+   },
+   {
+    "name": "切達吉事片",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 15
+   }
+  ],
+  "kfc_zinger": [
+   {
+    "name": "芝麻漢堡麵包",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "原塊咔啦酥脆雞腿排",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 45
+   },
+   {
+    "name": "特調美乃滋醬",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "新鮮美生菜",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   }
+  ],
+  "kfc_peanut_zinger": [
+   {
+    "name": "芝麻漢堡麵包",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "原塊咔啦酥脆雞腿排",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 45
+   },
+   {
+    "name": "顆粒花生熔岩醬",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 15
+   },
+   {
+    "name": "切達起司片",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 15
+   }
+  ],
+  "kfc_pepper_zinger": [
+   {
+    "name": "芝麻漢堡麵包",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "原塊咔啦酥脆雞腿排",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 45
+   },
+   {
+    "name": "四川青花椒香麻醬",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 10
+   },
+   {
+    "name": "新鮮美生菜",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   }
+  ],
+  "kfc_double_zinger": [
+   {
+    "name": "芝麻漢堡麵包",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "雙層原塊咔啦雞腿排",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 45
+   },
+   {
+    "name": "特調美乃滋與起司醬",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 10
+   }
+  ],
+  "kfc_breakfast_burger": [
+   {
+    "name": "早餐漢堡麵包",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "現煎嫩蛋與雞排主料",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 25
+   },
+   {
+    "name": "花生醬／切達起司片",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 10
+   }
+  ],
+  "kfc_fried_chicken": [
+   {
+    "name": "嚴選炸雞塊（部位依門市隨機搭配）",
+    "core": true,
+    "min": 1,
+    "max": 1,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "上校特調胡椒鹽包",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   }
+  ],
+  "fried_chicken": [
+   {
+    "name": "在地嚴選麥脆鷄腿",
+    "core": true,
+    "min": 1,
+    "max": 1,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "胡椒鹽包",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   }
+  ],
+  "nuggets": [
+   {
+    "name": "金黃酥脆鷄塊主體",
+    "core": true,
+    "min": 1,
+    "max": 1,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "隨餐糖醋沾醬",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 5
+   }
+  ],
+  "kfc_paper_chicken": [
+   {
+    "name": "蒸烤去骨鮮嫩雞腿排",
+    "core": true,
+    "min": 1,
+    "max": 1,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "義式香草雞汁精華醬",
+    "core": false,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   }
+  ],
+  "kfc_rice_bowl": [
+   {
+    "name": "香Q雞汁風味飯與無骨脆雞",
+    "core": true,
+    "min": 1,
+    "max": 1,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "風味淋醬（青花椒／蒜香白醬）",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "香甜玉米粒",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   }
+  ],
+  "kfc_eggtart_box": [
+   {
+    "name": "163層超極酥撻皮與奶蛋餡",
+    "core": true,
+    "min": 1,
+    "max": 1,
+    "defaultQty": 1,
+    "extraPrice": 0
+   }
+  ],
+  "ph_pizza_seafood": [
+   {
+    "name": "現烤手拍比薩餅皮",
+    "core": true,
+    "min": 1,
+    "max": 1,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "海味餡料（章魚／鮮蝦／花枝）",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 65
+   },
+   {
+    "name": "雙倍莫札瑞拉牽絲起司",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 45
+   },
+   {
+    "name": "和風照燒醬與美乃滋",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "新鮮洋蔥絲與甜椒",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   }
+  ],
+  "ph_pizza_classic": [
+   {
+    "name": "現烤手拍比薩餅皮",
+    "core": true,
+    "min": 1,
+    "max": 1,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "招牌經典主餡料",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 55
+   },
+   {
+    "name": "雙倍莫札瑞拉牽絲起司",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 45
+   },
+   {
+    "name": "義式番茄紅醬基底",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "新鮮洋蔥、青椒與蘑菇",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   }
+  ],
+  "ph_pizza_meat": [
+   {
+    "name": "現烤手拍比薩餅皮",
+    "core": true,
+    "min": 1,
+    "max": 1,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "豪邁肉類主餡料（牛柳／香腸／嫩雞）",
+    "core": true,
+    "min": 1,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 65
+   },
+   {
+    "name": "雙倍莫札瑞拉牽絲起司",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 45
+   },
+   {
+    "name": "特製風味醬汁",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   },
+   {
+    "name": "新鮮洋蔥與蘑菇切片",
+    "core": false,
+    "min": 0,
+    "max": 2,
+    "defaultQty": 1,
+    "extraPrice": 0
+   }
+  ]
+ }
+}

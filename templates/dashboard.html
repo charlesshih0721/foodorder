@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="refresh" content="10" />
+  <title>美味快點｜Python 後台統計</title>
+  <link rel="icon" href="/icons/favicon-32.png" />
+  <style>
+    body { font-family: system-ui, "Noto Sans TC", sans-serif; margin: 0; background: #f5f5f5; color: #171717; }
+    header { background: #0a0a0a; color: #fff; padding: 20px 28px; }
+    header small { color: #06C167; font-weight: 700; }
+    main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+    .card { background: #fff; border-radius: 16px; padding: 18px 20px; border: 1px solid #e5e5e5; }
+    .card b { display: block; font-size: 30px; margin-top: 6px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 16px; overflow: hidden; margin-top: 20px; font-size: 14px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
+    th { background: #fafafa; font-size: 12px; color: #737373; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 99px; background: #ecfdf5; color: #047857; font-size: 12px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header>
+    <small>FOODORDER · PYTHON FLASK + {{ database }}</small>
+    <h1 style="margin:6px 0 0">美味快點 後台即時統計</h1>
+    <p style="margin:6px 0 0;color:#a3a3a3">此頁由 Python（Flask + Jinja2 樣板）直接從資料庫產生，每 10 秒自動更新</p>
+  </header>
+  <main>
+    <div class="cards">
+      <div class="card">會員人數<b>{{ s.users }}</b></div>
+      <div class="card">累計訂單<b>{{ s.orders }}</b></div>
+      <div class="card">累計營業額<b>${{ "{:,}".format(s.revenue) }}</b></div>
+      <div class="card">合作餐廳<b>{{ restaurants|length }}</b></div>
+    </div>
+
+    <h2 style="margin-top:28px">最新 20 筆訂單</h2>
+    <table>
+      <tr><th>訂單編號</th><th>時間</th><th>會員</th><th>餐點</th><th>方式</th><th>狀態</th><th>金額</th></tr>
+      {% for o in s.recent %}
+      <tr>
+        <td style="font-family:monospace">{{ o.order_id }}</td>
+        <td>{{ o.created_at }}</td>
+        <td>{{ o.uid[:14] }}</td>
+        <td>{% for it in o["items"] %}{{ it.name }} ×{{ it.qty }}<br>{% endfor %}</td>
+        <td>{{ "自取" if o.delivery_mode == "pickup" else "外送" }}</td>
+        <td><span class="tag">{{ ["已接單","製作中","配送中","已完成"][o.status_index] }}</span></td>
+        <td><b>${{ o.total }}</b></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7">目前還沒有訂單</td></tr>
+      {% endfor %}
+    </table>
+  </main>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# Render 一鍵部署設定（Blueprint）：同時建立 Python 網站與 PostgreSQL 資料庫
+services:
+  - type: web
+    name: foodorder
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 2 --bind 0.0.0.0:$PORT
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_KEY
+        value: demo
+      - key: DATABASE_URL
+        fromDatabase:
+          name: foodorder-db
+          property: connectionString
+      - key: ANDROID_PACKAGE
+        sync: false
+      - key: ANDROID_SHA256
+        sync: false
+databases:
+  - name: foodorder-db
+    plan: free

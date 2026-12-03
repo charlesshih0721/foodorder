@@ -1,0 +1,3308 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>美味快點 FoodOrder｜線上點餐與外送平台</title>
+  <!-- PWA：讓瀏覽器找到安裝資訊與 APP 圖示 -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#06C167" />
+  <meta name="description" content="美味快點 FoodOrder：線上點餐與外送平台" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="美味快點" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Firebase Authentication：只負責「跳出 Google 登入視窗」拿到 ID Token，
+       真正的會員資料與訂單都由 Python Flask 後端驗證與保存 -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut }
+      from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+    const app = initializeApp({{ firebase_config|tojson }});
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+
+    // 拿到 Google ID Token 後立刻登出 Firebase：之後改用 Python 簽發的會員通行證
+    async function tokenAndSignOut(cred) {
+      const idToken = await cred.user.getIdToken();
+      signOut(auth).catch(() => {});
+      return idToken;
+    }
+
+    window.FB = {
+      signIn: async () => {
+        try {
+          return await tokenAndSignOut(await signInWithPopup(auth, provider));
+        } catch (e) {
+          // 某些手機 App 環境不允許彈出視窗 → 改用整頁跳轉登入
+          if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") {
+            await signInWithRedirect(auth, provider);
+            return null;
+          }
+          throw e;
+        }
+      }
+    };
+
+    getRedirectResult(auth)
+      .then(async cred => {
+        if (cred && window.onGoogleRedirectToken) window.onGoogleRedirectToken(await tokenAndSignOut(cred));
+      })
+      .catch(e => console.warn("Google 跳轉登入失敗", e));
+  </script>
+  <script>
+    // Tailwind CDN 載入失敗（網路不穩）時不要讓整段程式中斷
+    if (window.tailwind) tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: '#06C167',
+            brandDark: '#05A357',
+          }
+        }
+      }
+    };
+
+    // 提前定義圖片錯誤兜底函式，避免任何 <img> 在主腳本載入前報錯
+    const FALLBACK_IMG = "https://placehold.co/800x450/f5f5f5/737373?text=FoodOrder";
+    function handleImgError(el) {
+      if (!el || el.dataset.fallbackApplied) return;
+      el.dataset.fallbackApplied = "1";
+      el.onerror = null;
+      el.src = FALLBACK_IMG;
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-bottom { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body class="bg-white text-neutral-900 min-h-screen flex flex-col">
+
+  <!-- ==================== 頂部導覽列 ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-neutral-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- 品牌與取餐分流 -->
+      <div class="flex items-center gap-3 sm:gap-5">
+        <button type="button" onclick="switchTab('home')" class="flex items-center gap-2 text-left focus:outline-none group">
+          <div class="w-9 h-9 rounded-xl bg-neutral-950 text-white flex items-center justify-center font-black text-base tracking-tight group-hover:bg-brand transition">
+            FO
+          </div>
+          <div class="leading-tight">
+            <span class="block font-extrabold text-base sm:text-lg tracking-tight text-neutral-950">美味快點</span>
+            <span class="block text-[11px] font-semibold text-brand -mt-0.5">FoodOrder</span>
+          </div>
+        </button>
+
+        <!-- 外送 / 來店自取 切換膠囊 -->
+        <div class="flex items-center bg-neutral-100 rounded-full p-1 text-xs font-bold" role="group" aria-label="選擇取餐方式">
+          <button id="mode-delivery" type="button" onclick="setDeliveryMode('delivery')" class="px-3.5 py-1.5 rounded-full transition">外送</button>
+          <button id="mode-pickup" type="button" onclick="setDeliveryMode('pickup')" class="px-3.5 py-1.5 rounded-full transition">自取</button>
+        </div>
+
+        <!-- 頂部地址快選膠囊 -->
+        <button type="button" onclick="openAddressModal('header')" class="hidden xl:flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-neutral-100 hover:bg-neutral-200 text-xs font-semibold text-neutral-700 max-w-[240px] transition" title="點擊更改外送地址">
+          <svg class="w-4 h-4 text-brand shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+          <span id="header-address-label" class="truncate">台中市霧峰區吉峰東路168號</span>
+          <svg class="w-3.5 h-3.5 text-neutral-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+
+      <!-- 桌機版搜尋欄 -->
+      <div class="hidden md:flex flex-1 max-w-md mx-2 relative">
+        <svg class="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.3-4.3"/></svg>
+        <input id="desktop-search" type="search" oninput="onSearchInput(this.value)" placeholder="搜尋餐廳、麥當勞、肯德基、披薩、珍珠..."
+          class="w-full pl-10 pr-4 py-2 rounded-full bg-neutral-100 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-neutral-900 transition" />
+      </div>
+
+      <!-- 右側功能列 -->
+      <div class="flex items-center gap-2">
+        <!-- 會員方案按鈕 -->
+        <button id="vip-badge-btn" type="button" onclick="openVipModal()" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition"></button>
+
+        <!-- 登入 / 帳號按鈕 -->
+        <button id="account-btn" type="button" onclick="handleAccountBtnClick()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-neutral-100 hover:bg-neutral-200 text-xs sm:text-sm font-bold text-neutral-900 transition">
+          <img id="account-avatar-img" alt="Google 大頭貼" class="hidden w-5 h-5 rounded-full object-cover" />
+          <span id="account-avatar" class="hidden w-5 h-5 rounded-full bg-brand text-white text-[11px] font-bold items-center justify-center"></span>
+          <svg id="account-guest-icon" class="w-4 h-4 text-neutral-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
+          <span id="user-name-label">登入</span>
+        </button>
+
+        <!-- 購物車按鈕 -->
+        <button type="button" onclick="switchTab('cart')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-neutral-950 hover:bg-neutral-800 text-white text-xs sm:text-sm font-bold transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path stroke-linecap="round" d="M6 6 5 3H2"/></svg>
+          <span class="hidden sm:inline">購物車</span>
+          <span id="cart-count-badge" class="bg-brand text-white rounded-full px-1.5 py-0.5 text-[11px] font-extrabold leading-none">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 手機版搜尋與地址列 -->
+    <div class="md:hidden px-4 pb-2.5 space-y-2">
+      <button type="button" onclick="openAddressModal('header')" class="w-full flex items-center justify-between px-3.5 py-1.5 rounded-xl bg-neutral-100 text-xs font-semibold text-neutral-700">
+        <span class="flex items-center gap-1.5 truncate">
+          <svg class="w-3.5 h-3.5 text-brand shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+          <span id="mobile-address-label" class="truncate">台中市霧峰區吉峰東路168號</span>
+        </span>
+        <span class="text-brand font-bold shrink-0 ml-2">變更</span>
+      </button>
+      <div class="relative">
+        <svg class="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.3-4.3"/></svg>
+        <input id="mobile-search" type="search" oninput="onSearchInput(this.value)" placeholder="搜尋餐廳、麥當勞、披薩、珍珠、起司..."
+          class="w-full pl-10 pr-4 py-2 rounded-full bg-neutral-100 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+      </div>
+    </div>
+
+    <!-- 主分頁導覽列 -->
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-6 overflow-x-auto no-scrollbar text-sm font-bold border-t border-neutral-100" aria-label="主導覽">
+      <button id="tab-home" type="button" onclick="switchTab('home')" class="py-3 border-b-2 whitespace-nowrap transition">探索與推薦</button>
+      <button id="tab-favorites" type="button" onclick="switchTab('favorites')" class="py-3 border-b-2 whitespace-nowrap transition">口袋名單</button>
+      <button id="tab-orders" type="button" onclick="switchTab('orders')" class="py-3 border-b-2 whitespace-nowrap transition">歷史訂單與追蹤</button>
+      <button id="tab-cart" type="button" onclick="switchTab('cart')" class="py-3 border-b-2 whitespace-nowrap transition">結帳購物車</button>
+    </nav>
+  </header>
+
+  <!-- ==================== 主內容區 ==================== -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+
+    <!-- ==================== 分頁 1：首頁探索與推薦 ==================== -->
+    <section id="view-home" class="space-y-8">
+      <!-- FoodOrder One 會員橫幅 -->
+      <div class="rounded-3xl bg-neutral-950 text-white p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 overflow-hidden relative">
+        <div class="relative z-10 space-y-2 max-w-xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand/20 text-brand text-xs font-extrabold tracking-wide">
+            <span>FOODORDER ONE</span>
+            <span>·</span>
+            <span>尊榮會員方案</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">無限次 $0 外送費，再享專屬折扣碼</h1>
+          <p id="hero-vip-desc" class="text-sm text-neutral-300 leading-relaxed">
+            升級 FoodOrder One 立即免除 $39 外送費與 $15 平台服務費，並解鎖專屬折扣碼 <span class="text-white font-bold">PRO85</span>（85折）與 <span class="text-white font-bold">VIP50</span>（現折$50）。
+          </p>
+        </div>
+        <div class="relative z-10 flex items-center gap-3 shrink-0">
+          <button id="hero-vip-btn" type="button" onclick="openVipModal()" class="px-6 py-3 rounded-full bg-brand hover:bg-brandDark text-neutral-950 font-extrabold text-sm transition cursor-pointer">
+            立即免費試用 One
+          </button>
+        </div>
+      </div>
+
+      <!-- 餐廳分類快選 -->
+      <div id="restaurant-category-tabs" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+
+      <!-- 為您推薦：橫排 4 卡可左右滑動 -->
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-neutral-950">為您推薦</h2>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">智慧口味分析</span>
+            </div>
+            <p id="rec-reason" class="text-xs sm:text-sm text-neutral-500 mt-1"></p>
+          </div>
+          <div class="flex items-center gap-3">
+            <div id="taste-stats-pills" class="hidden sm:flex flex-wrap items-center gap-1.5 text-xs"></div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="scrollRecommended(-1)" aria-label="向左滑動推薦餐廳" class="w-9 h-9 rounded-full border border-neutral-200 bg-white hover:bg-neutral-100 flex items-center justify-center transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6"/></svg>
+              </button>
+              <button type="button" onclick="scrollRecommended(1)" aria-label="向右滑動推薦餐廳" class="w-9 h-9 rounded-full border border-neutral-200 bg-white hover:bg-neutral-100 flex items-center justify-center transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="recommended-carousel" class="flex gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2 scroll-smooth"></div>
+      </div>
+
+      <!-- 附近熱門餐廳：標準 3 欄大卡 -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-neutral-950">附近熱門餐廳</h2>
+          <span id="restaurants-count-label" class="text-xs font-semibold text-neutral-500"></span>
+        </div>
+        <div id="restaurants-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 2：我的口袋名單 ==================== -->
+    <section id="view-favorites" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-2xl font-extrabold tracking-tight">我的口袋名單</h2>
+          <p class="text-sm text-neutral-500 mt-0.5">您收藏的愛店都會集中於此，方便隨時快速回訪點餐</p>
+        </div>
+      </div>
+      <div id="favorites-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- ==================== 分頁 3：歷史訂單與追蹤 ==================== -->
+    <section id="view-orders" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-extrabold tracking-tight">歷史訂單與即時追蹤</h2>
+          <p class="text-sm text-neutral-500 mt-0.5">追蹤即時出餐與配送進度，或一鍵「再次點購」回味喜愛的餐點</p>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs font-bold text-neutral-700 bg-neutral-100 px-3.5 py-2 rounded-full cursor-pointer select-none">
+          <input id="auto-advance-toggle" type="checkbox" onchange="toggleAutoAdvance(this.checked)" class="accent-neutral-950 w-4 h-4" />
+          <span>自動推進進度（每 10 秒）</span>
+        </label>
+      </div>
+      <div id="orders-list" class="space-y-5"></div>
+    </section>
+
+    <!-- ==================== 分頁 4：購物車與結帳 ==================== -->
+    <section id="view-cart" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <!-- 左側：按餐廳分組的購物車品項 -->
+      <div class="lg:col-span-7 space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-2xl font-extrabold tracking-tight">購物車明細</h2>
+          <button id="clear-cart-btn" type="button" onclick="clearCart()" class="hidden text-xs font-bold text-neutral-500 hover:text-red-600 transition">清空購物車</button>
+        </div>
+        <div id="multi-store-warning" class="hidden p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold">
+          提醒：您目前選購了多間不同餐廳的餐點，系統將為您整合結帳，實際外送可能分批送達。
+        </div>
+        <div id="cart-items-list" class="space-y-4"></div>
+      </div>
+
+      <!-- 右側：結帳摘要、多元付款、發票載具 -->
+      <div class="lg:col-span-5">
+        <div class="bg-neutral-50 border border-neutral-200 rounded-3xl p-6 space-y-5 sticky top-28">
+          <h3 class="text-lg font-extrabold tracking-tight">結帳摘要</h3>
+
+          <!-- 會員優惠提示條 -->
+          <div id="vip-promo-banner" class="p-3.5 rounded-2xl text-xs leading-relaxed"></div>
+
+          <!-- 折扣碼 -->
+          <div class="space-y-1.5">
+            <label for="promo-input" class="block text-xs font-bold text-neutral-700">優惠折扣碼（會員專屬：PRO85 / VIP50）</label>
+            <div class="flex gap-2">
+              <input id="promo-input" type="text" oninput="onPromoInput(this.value)" placeholder="輸入折扣碼"
+                class="flex-1 px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-neutral-900 disabled:bg-neutral-100 disabled:text-neutral-400" />
+              <button id="promo-apply-btn" type="button" onclick="applyPromo()" class="px-4 py-2 rounded-xl bg-neutral-950 hover:bg-neutral-800 disabled:bg-neutral-300 text-white text-xs font-bold transition">套用</button>
+            </div>
+            <p id="promo-msg" class="text-xs min-h-[16px] text-neutral-400"></p>
+          </div>
+
+          <!-- 付款方式 -->
+          <div class="space-y-2.5 pt-2 border-t border-neutral-200">
+            <label class="block text-xs font-bold text-neutral-700">付款方式</label>
+            <div id="payment-methods-list" class="space-y-2"></div>
+
+            <!-- 信用卡展開區 -->
+            <div id="credit-card-panel" class="hidden p-3.5 rounded-2xl bg-white border border-neutral-200 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-neutral-700">選擇常用卡片</span>
+                <button type="button" onclick="toggleNewCardForm()" id="toggle-new-card-btn" class="text-xs font-bold text-brand hover:underline">+ 輸入新卡號</button>
+              </div>
+              <div id="saved-cards-list" class="space-y-2"></div>
+
+              <!-- 新增信用卡表單 -->
+              <div id="new-card-form" class="hidden pt-2 border-t border-neutral-100 space-y-2.5">
+                <div>
+                  <div class="flex justify-between text-[11px] font-bold text-neutral-600 mb-1">
+                    <span>卡號（Visa / Mastercard / JCB）</span>
+                    <span id="detected-card-brand" class="text-brand"></span>
+                  </div>
+                  <input id="new-card-number" type="text" maxlength="19" oninput="formatCardNumberInput(this)" placeholder="4242 4242 4242 4242"
+                    class="w-full px-3 py-2 rounded-xl border border-neutral-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="new-card-expiry" type="text" maxlength="5" oninput="formatExpiryInput(this)" placeholder="MM/YY"
+                    class="w-full px-3 py-2 rounded-xl border border-neutral-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+                  <input id="new-card-cvv" type="password" maxlength="4" placeholder="CVV"
+                    class="w-full px-3 py-2 rounded-xl border border-neutral-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+                </div>
+                <input id="new-card-holder" type="text" placeholder="持卡人姓名（選填）"
+                  class="w-full px-3 py-2 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+                <button type="button" onclick="saveNewCardFromCart()" class="w-full py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold transition">儲存並使用此卡片</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 電子發票與載具 -->
+          <div class="space-y-2.5 pt-2 border-t border-neutral-200">
+            <label class="block text-xs font-bold text-neutral-700">電子發票與載具</label>
+            <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+              <button type="button" onclick="setInvoiceType('carrier')" id="inv-btn-carrier" class="py-2 px-2.5 rounded-xl border text-center transition">手機條碼載具</button>
+              <button type="button" onclick="setInvoiceType('member')" id="inv-btn-member" class="py-2 px-2.5 rounded-xl border text-center transition">會員雲端發票</button>
+              <button type="button" onclick="setInvoiceType('donate')" id="inv-btn-donate" class="py-2 px-2.5 rounded-xl border text-center transition">愛心捐贈碼</button>
+              <button type="button" onclick="setInvoiceType('company')" id="inv-btn-company" class="py-2 px-2.5 rounded-xl border text-center transition">公司統一編號</button>
+            </div>
+
+            <!-- 載具輸入區 -->
+            <div id="inv-panel-carrier" class="space-y-1.5">
+              <div class="flex gap-2">
+                <input id="checkout-carrier-input" type="text" maxlength="8" oninput="onCarrierInput(this)" placeholder="/AB12345"
+                  class="flex-1 px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+                <button type="button" onclick="bindCarrierFromCheckout()" class="px-3 py-2 rounded-xl bg-neutral-200 hover:bg-neutral-300 text-neutral-900 text-xs font-bold shrink-0">綁定載具</button>
+              </div>
+              <p id="checkout-carrier-hint" class="text-[11px] text-neutral-500">格式為 / 開頭加 7 碼大寫英數或符號（共 8 碼）</p>
+            </div>
+
+            <!-- 捐贈碼輸入區 -->
+            <div id="inv-panel-donate" class="hidden space-y-2">
+              <div class="flex gap-1.5">
+                <button type="button" onclick="setDonateCode('919')" class="px-2.5 py-1 rounded-lg bg-white border border-neutral-200 hover:border-neutral-900 text-[11px] font-bold">919 創世基金會</button>
+                <button type="button" onclick="setDonateCode('168001')" class="px-2.5 py-1 rounded-lg bg-white border border-neutral-200 hover:border-neutral-900 text-[11px] font-bold">168001 導盲犬協會</button>
+              </div>
+              <input id="checkout-donate-input" type="text" maxlength="7" value="919" placeholder="輸入 3–7 碼愛心碼"
+                class="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+            </div>
+
+            <!-- 統一編號輸入區 -->
+            <div id="inv-panel-company" class="hidden space-y-2">
+              <input id="checkout-taxid-input" type="text" maxlength="8" placeholder="請輸入 8 碼公司統一編號"
+                class="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+            </div>
+          </div>
+
+          <!-- 金額明細 -->
+          <div class="space-y-2 pt-3 border-t border-neutral-200 text-sm">
+            <div class="flex justify-between text-neutral-600"><span>餐點小計</span><span id="sum-subtotal" class="font-semibold text-neutral-900">$0</span></div>
+            <div class="flex justify-between text-neutral-600"><span>外送費（<span id="sum-mode-label">外送</span>）</span><span id="sum-delivery" class="font-semibold text-neutral-900">$0</span></div>
+            <div class="flex justify-between text-neutral-600"><span>平台服務費</span><span id="sum-service" class="font-semibold text-neutral-900">$0</span></div>
+            <div class="flex justify-between text-emerald-700 font-semibold"><span>會員與優惠折扣</span><span id="sum-discount">-$0</span></div>
+            <div class="flex justify-between items-baseline text-lg font-extrabold pt-3 border-t border-neutral-200">
+              <span>應付總額</span>
+              <span id="sum-total" class="text-2xl text-neutral-950">$0</span>
+            </div>
+          </div>
+
+          <button id="checkout-btn" type="button" onclick="startCheckoutFlow()" class="w-full py-3.5 rounded-full bg-brand hover:bg-brandDark disabled:bg-neutral-300 disabled:text-neutral-500 text-neutral-950 font-extrabold text-sm transition cursor-pointer">
+            前往結帳並確認地址
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 頁尾 ==================== -->
+  <footer class="border-t border-neutral-200 bg-neutral-50 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-500">
+      <p class="font-semibold text-neutral-700">美味快點 FoodOrder｜Python Flask 點餐管理系統期末專題</p>
+      <p id="storage-mode-badge">Python Flask 雲端資料庫 · 電腦／手機即時同步</p>
+    </div>
+  </footer>
+
+  <!-- ==================== Modal 1：餐廳菜單與 Google 地圖 ==================== -->
+  <div id="menu-modal" role="dialog" aria-modal="true" aria-labelledby="modal-rest-name" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-40 flex items-end sm:items-center justify-center sm:p-4">
+    <div class="bg-white w-full sm:max-w-3xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <!-- 餐廳封面 -->
+      <div class="relative h-44 sm:h-52 bg-neutral-100 shrink-0">
+        <img id="modal-rest-cover" alt="餐廳封面圖" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent"></div>
+        <button type="button" onclick="closeMenuModal()" aria-label="關閉餐廳菜單" class="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-white/95 hover:bg-white text-neutral-900 flex items-center justify-center shadow-md font-bold text-lg">✕</button>
+        <div class="absolute bottom-3.5 left-5 right-5 text-white">
+          <h3 id="modal-rest-name" class="text-xl sm:text-2xl font-extrabold leading-tight"></h3>
+          <p id="modal-rest-meta" class="text-xs sm:text-sm text-white/90 mt-1"></p>
+        </div>
+      </div>
+
+      <!-- 餐廳詳情、地址與 Google 地圖折疊區 -->
+      <div class="px-5 py-3 bg-neutral-50 border-b border-neutral-200 space-y-2 shrink-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-1.5 text-neutral-700 font-semibold">
+            <svg class="w-4 h-4 text-brand shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+            <span id="modal-rest-address"></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="toggleRestaurantMap()" id="toggle-rest-map-btn" class="px-3 py-1 rounded-full bg-white border border-neutral-300 hover:border-neutral-900 text-neutral-800 font-bold transition">查看 Google 地圖</button>
+            <a id="modal-rest-nav-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-full bg-neutral-900 hover:bg-neutral-700 text-white font-bold transition">開啟導航 ↗</a>
+          </div>
+        </div>
+        <p id="modal-rest-notice" class="text-[11px] text-neutral-500 leading-relaxed"></p>
+        <div id="modal-rest-map-wrap" class="hidden pt-1">
+          <iframe id="modal-rest-map-iframe" title="餐廳 Google 地圖位置" class="w-full h-44 rounded-2xl border border-neutral-200 bg-neutral-100" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+      </div>
+
+      <!-- 餐點分類分頁 -->
+      <div id="meal-category-tabs" class="px-5 py-3 border-b border-neutral-100 flex gap-2 overflow-x-auto no-scrollbar bg-white shrink-0"></div>
+
+      <!-- 兩欄式餐點列表 -->
+      <div id="modal-menu-list" class="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4 flex-1"></div>
+
+      <!-- 餐廳菜單底部常駐快捷操作列：檢視我的購物車 & 直接結帳 -->
+      <div class="px-5 py-3.5 border-t border-neutral-200 bg-white flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shrink-0 safe-bottom shadow-[0_-4px_16px_rgba(0,0,0,0.04)]">
+        <div class="flex items-center justify-between sm:justify-start gap-2 text-xs">
+          <span class="font-bold text-neutral-500">目前購物車</span>
+          <span id="menu-modal-cart-summary" class="font-extrabold text-neutral-950">0 份餐點 · $0</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="viewCartFromMenuModal()" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-900 text-xs font-extrabold transition">
+            檢視我的購物車 (<span id="menu-modal-cart-count">0</span>)
+          </button>
+          <button type="button" onclick="directCheckoutFromMenuModal()" class="flex-1 sm:flex-initial px-5 py-2.5 rounded-full bg-brand hover:bg-brandDark text-neutral-950 text-xs font-extrabold transition shadow-sm">
+            直接結帳 →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 2：餐點客製化（自助點餐機 Kiosk 模式） ==================== -->
+  <div id="custom-modal" role="dialog" aria-modal="true" aria-labelledby="custom-item-name" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="relative h-40 bg-neutral-100 shrink-0">
+        <img id="custom-item-img" alt="餐點圖片" class="w-full h-full object-cover" />
+        <button type="button" onclick="closeCustomModal()" aria-label="關閉客製化視窗" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 text-neutral-900 flex items-center justify-center shadow font-bold">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-5">
+        <div>
+          <h3 id="custom-item-name" class="text-lg font-extrabold text-neutral-950"></h3>
+          <p id="custom-item-desc" class="text-xs text-neutral-500 mt-1"></p>
+          <p id="custom-item-price" class="text-base font-extrabold text-brandDark mt-1.5"></p>
+        </div>
+
+        <!-- 點餐機區塊 A：單點 / 超值配餐選擇 -->
+        <div id="kiosk-combo-section" class="hidden space-y-3 pt-3 border-t border-neutral-100">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-extrabold text-neutral-900">STEP 1 · 選擇單點或超值配餐</label>
+            <span class="text-[11px] font-bold text-brandDark bg-emerald-50 px-2 py-0.5 rounded-full">點餐機模式</span>
+          </div>
+          <div id="kiosk-combo-list" class="grid grid-cols-1 gap-2 text-xs"></div>
+
+          <!-- 配餐細項（飲料、薯條升級、沾醬） -->
+          <div id="kiosk-combo-details" class="hidden p-3.5 rounded-2xl bg-neutral-50 border border-neutral-200 space-y-3 text-xs">
+            <div>
+              <label for="kiosk-combo-drink" class="block font-bold text-neutral-700 mb-1">配餐飲品選擇</label>
+              <select id="kiosk-combo-drink" onchange="updateCustomTotal()" class="w-full border border-neutral-300 rounded-xl px-3 py-2 font-semibold bg-white"></select>
+            </div>
+            <label id="kiosk-upsize-fries-wrap" class="flex items-center justify-between p-2.5 rounded-xl bg-white border border-neutral-200 cursor-pointer">
+              <span class="font-bold text-neutral-800">薯條升級大薯</span>
+              <span class="flex items-center gap-2 font-extrabold text-brandDark">
+                +$16 <input id="kiosk-upsize-fries" type="checkbox" onchange="updateCustomTotal()" class="accent-neutral-950 w-4 h-4" />
+              </span>
+            </label>
+            <div id="kiosk-sauce-wrap" class="hidden">
+              <label for="kiosk-combo-sauce" class="block font-bold text-neutral-700 mb-1">鷄塊／點心沾醬口味</label>
+              <select id="kiosk-combo-sauce" class="w-full border border-neutral-300 rounded-xl px-3 py-2 font-semibold bg-white"></select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 點餐機區塊 B：食材與醬料 0 / 1 / 2 加減客製化（核心主料不可歸零） -->
+        <div id="kiosk-ingredients-section" class="hidden space-y-2.5 pt-3 border-t border-neutral-100">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-extrabold text-neutral-900">STEP 2 · 食材與醬料客製化（0～2 份）</label>
+            <button type="button" onclick="resetKioskIngredients()" class="text-[11px] font-bold text-neutral-500 hover:text-neutral-950 underline">恢復預設配方</button>
+          </div>
+          <p class="text-[11px] text-neutral-500">核心主料（麵包、肉排等）最少須保留 1 份不可歸零；醬料與配料可自由調整 0（不要）、1（正常）、2（加量）。</p>
+          <div id="kiosk-ingredients-list" class="space-y-2 text-xs"></div>
+        </div>
+
+        <!-- 飲品冰塊與甜度 -->
+        <div id="drink-adjust-section" class="space-y-1.5">
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div>
+              <label for="custom-ice" class="block font-bold text-neutral-700 mb-1">冰塊調整</label>
+              <select id="custom-ice" class="w-full border border-neutral-300 rounded-xl px-3 py-2 font-semibold bg-white disabled:bg-neutral-100 disabled:text-neutral-400">
+                <option>正常冰</option><option>少冰</option><option>微冰</option><option>去冰</option><option>熱飲／不適用</option>
+              </select>
+            </div>
+            <div>
+              <label for="custom-sugar" class="block font-bold text-neutral-700 mb-1">甜度調整</label>
+              <select id="custom-sugar" class="w-full border border-neutral-300 rounded-xl px-3 py-2 font-semibold bg-white disabled:bg-neutral-100 disabled:text-neutral-400">
+                <option>正常糖</option><option>少糖</option><option>半糖</option><option>微糖</option><option>無糖／不適用</option>
+              </select>
+            </div>
+          </div>
+          <p id="custom-drink-hint" class="hidden text-[11px] text-neutral-400">此餐點非飲品類別，無需調整冰塊與甜度。</p>
+        </div>
+
+        <!-- 額外單點加購 -->
+        <div class="space-y-2 pt-2 border-t border-neutral-100">
+          <label class="block text-xs font-bold text-neutral-700">額外單點加購（可複選）</label>
+          <div id="custom-addons" class="grid grid-cols-1 gap-2 text-xs"></div>
+        </div>
+
+        <!-- 餐點備註 -->
+        <div class="space-y-1">
+          <label for="custom-note" class="block text-xs font-bold text-neutral-700">給店家的備註（選填）</label>
+          <input id="custom-note" type="text" maxlength="60" placeholder="例如：醬料分開、去蔥、附餐具..."
+            class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 text-xs focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+        </div>
+      </div>
+
+      <!-- 底部數量與加入按鈕 -->
+      <div class="p-4 border-t border-neutral-100 bg-white flex items-center justify-between gap-3 safe-bottom">
+        <div class="flex items-center border border-neutral-300 rounded-full overflow-hidden">
+          <button type="button" onclick="adjustCustomQty(-1)" aria-label="減少數量" class="w-9 h-9 font-bold hover:bg-neutral-100">−</button>
+          <span id="custom-qty-display" class="w-8 text-center text-sm font-extrabold">1</span>
+          <button type="button" onclick="adjustCustomQty(1)" aria-label="增加數量" class="w-9 h-9 font-bold hover:bg-neutral-100">+</button>
+        </div>
+        <button type="button" onclick="confirmAddToCart()" class="flex-1 py-3 rounded-full bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-extrabold transition">
+          加入購物車 · <span id="custom-total-btn">$0</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 3：結帳步驟 1/2（確認地址與 Google 地圖標記） ==================== -->
+  <div id="address-modal" role="dialog" aria-modal="true" aria-labelledby="address-modal-title" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center sm:p-4">
+    <div class="bg-white w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
+        <div>
+          <span id="address-step-badge" class="inline-block text-[11px] font-extrabold text-brandDark bg-emerald-50 px-2.5 py-0.5 rounded-full mb-1">結帳步驟 1 / 2</span>
+          <h3 id="address-modal-title" class="text-lg font-extrabold text-neutral-950">確認配送地址與 Google 地圖標記</h3>
+        </div>
+        <button type="button" onclick="closeAddressModal()" aria-label="關閉地址視窗" class="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 font-bold">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div id="address-input-section" class="space-y-3">
+          <div class="space-y-1">
+            <label for="addr-input" class="block text-xs font-bold text-neutral-700">外送地址</label>
+            <div class="flex gap-2">
+              <input id="addr-input" type="text" placeholder="請輸入完整送達地址"
+                class="flex-1 px-3.5 py-2 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+              <button type="button" onclick="previewAddressOnMap()" class="px-4 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold shrink-0">標記地圖</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span class="text-neutral-400 font-semibold">常用地標：</span>
+            <button type="button" onclick="pickPresetAddress('台中市霧峰區吉峰東路168號（朝陽科技大學）')" class="px-2.5 py-1 rounded-full bg-neutral-100 hover:bg-neutral-200 font-bold">朝陽科技大學</button>
+            <button type="button" onclick="pickPresetAddress('台中市霧峰區柳豐路500號（亞洲大學）')" class="px-2.5 py-1 rounded-full bg-neutral-100 hover:bg-neutral-200 font-bold">亞洲大學</button>
+            <button type="button" onclick="pickPresetAddress('台中市霧峰區中正路1222號（霧峰農工）')" class="px-2.5 py-1 rounded-full bg-neutral-100 hover:bg-neutral-200 font-bold">霧峰農工</button>
+            <button type="button" onclick="useGpsForAddress()" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold">📍 使用目前定位</button>
+          </div>
+
+          <div>
+            <label for="addr-note-input" class="block text-xs font-bold text-neutral-700 mb-1">門牌／外送員備註（選填）</label>
+            <input id="addr-note-input" type="text" placeholder="例如：放警衛室、抵達請撥電話、大樓 5 樓"
+              class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+          </div>
+        </div>
+
+        <div id="pickup-address-info" class="hidden p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-1">
+          <p class="font-extrabold">您選擇「來店自取」，地圖已為您標記門市位置：</p>
+          <p id="pickup-store-address-text" class="font-semibold"></p>
+        </div>
+
+        <!-- 內嵌 Google Maps -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-neutral-700">Google 地圖即時標記</span>
+            <a id="addr-map-ext-link" href="#" target="_blank" rel="noopener noreferrer" class="text-brandDark font-bold hover:underline">在 Google Maps 開啟 ↗</a>
+          </div>
+          <iframe id="addr-map-iframe" title="配送地址 Google 地圖" class="w-full h-56 rounded-2xl border border-neutral-200 bg-neutral-100" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-neutral-100 flex gap-2.5 safe-bottom">
+        <button type="button" onclick="closeAddressModal()" class="px-5 py-3 rounded-full bg-neutral-100 hover:bg-neutral-200 text-sm font-bold text-neutral-700">取消</button>
+        <button id="addr-confirm-btn" type="button" onclick="confirmAddressStep()" class="flex-1 py-3 rounded-full bg-brand hover:bg-brandDark text-neutral-950 text-sm font-extrabold transition">確認地址，前往最後確認 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 4：結帳步驟 2/2（二次確認訂單） ==================== -->
+  <div id="confirm-checkout-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-checkout-title" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
+        <div>
+          <span class="inline-block text-[11px] font-extrabold text-brandDark bg-emerald-50 px-2.5 py-0.5 rounded-full mb-1">結帳步驟 2 / 2</span>
+          <h3 id="confirm-checkout-title" class="text-lg font-extrabold text-neutral-950">請再次確認您的訂單</h3>
+        </div>
+        <button type="button" onclick="closeConfirmCheckoutModal()" aria-label="關閉確認視窗" class="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 font-bold">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-sm">
+        <div class="p-4 rounded-2xl bg-neutral-50 border border-neutral-200 space-y-2 text-xs">
+          <div class="flex justify-between gap-2"><span class="text-neutral-500">取餐方式</span><span id="cf-mode" class="font-bold text-neutral-900"></span></div>
+          <div class="flex justify-between gap-2"><span class="text-neutral-500 shrink-0">配送／取餐地址</span><span id="cf-address" class="font-bold text-neutral-900 text-right"></span></div>
+          <div class="flex justify-between gap-2"><span class="text-neutral-500">付款方式</span><span id="cf-payment" class="font-bold text-neutral-900"></span></div>
+          <div class="flex justify-between gap-2"><span class="text-neutral-500">電子發票／載具</span><span id="cf-invoice" class="font-bold text-neutral-900"></span></div>
+          <div class="flex justify-between gap-2"><span class="text-neutral-500">套用優惠碼</span><span id="cf-promo" class="font-bold text-emerald-700"></span></div>
+        </div>
+
+        <div class="space-y-2">
+          <p class="text-xs font-bold text-neutral-500">餐點明細</p>
+          <div id="cf-items" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="flex justify-between items-baseline pt-3 border-t border-neutral-200">
+          <span class="font-bold text-neutral-700">確認應付總額</span>
+          <span id="cf-total" class="text-2xl font-extrabold text-neutral-950"></span>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-neutral-100 flex gap-2.5 safe-bottom">
+        <button type="button" onclick="backToAddressStep()" class="px-5 py-3 rounded-full bg-neutral-100 hover:bg-neutral-200 text-sm font-bold text-neutral-700">← 修改地址</button>
+        <button type="button" onclick="executeCheckout()" class="flex-1 py-3 rounded-full bg-brand hover:bg-brandDark text-neutral-950 text-sm font-extrabold transition">確定送出訂單</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 5：登入視窗 ==================== -->
+  <div id="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-modal-title" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 id="login-modal-title" class="text-xl font-extrabold text-neutral-950">登入美味快點</h3>
+        <button type="button" onclick="closeLoginModal()" aria-label="關閉登入視窗" class="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 font-bold">✕</button>
+      </div>
+
+      <!-- 真實 Google Identity Services 一鍵登入 -->
+      <div class="space-y-2">
+        <div id="g-signin-btn-login" class="flex justify-center min-h-[44px]"></div>
+      </div>
+
+      <div class="flex items-center gap-3 text-xs text-neutral-400">
+        <div class="flex-1 h-px bg-neutral-200"></div><span>或使用帳號登入</span><div class="flex-1 h-px bg-neutral-200"></div>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="login-username" class="block text-xs font-bold text-neutral-700 mb-1">會員帳號</label>
+          <input id="login-username" type="text" autocomplete="username" placeholder="請輸入帳號（3–20 碼英數底線）" class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+        </div>
+        <div>
+          <label for="login-password" class="block text-xs font-bold text-neutral-700 mb-1">密碼</label>
+          <input id="login-password" type="password" autocomplete="current-password" placeholder="請輸入密碼" onkeydown="if(event.key==='Enter')submitLogin()" class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+        </div>
+        <button type="button" onclick="submitLogin()" class="w-full py-3 rounded-full bg-neutral-950 hover:bg-neutral-800 text-white text-sm font-extrabold transition">登入</button>
+        <div class="space-y-2">
+          <button type="button" onclick="toggleDemoAccountList()" class="w-full py-2.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold transition flex items-center justify-center gap-1.5">
+            <span>一鍵使用示範帳號登入</span>
+            <svg id="demo-list-chevron" class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="demo-account-list" class="hidden grid grid-cols-1 gap-2 pt-1">
+            <button type="button" onclick="quickDemoLogin('student01')" class="p-3 rounded-2xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-100/70 flex items-center justify-between text-left transition">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-neutral-900 text-white text-xs font-extrabold flex items-center justify-center shrink-0">王</div>
+                <div>
+                  <p class="text-xs font-extrabold text-neutral-900">王小明 <span class="font-mono text-[11px] text-neutral-500">(@student01)</span></p>
+                  <p class="text-[11px] text-neutral-500">一般會員 · 含手搖飲歷史訂單</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-white text-neutral-700 text-[10px] font-bold border border-neutral-200 shrink-0">選擇登入</span>
+            </button>
+            <button type="button" onclick="quickDemoLogin('student02')" class="p-3 rounded-2xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-100/70 flex items-center justify-between text-left transition">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-brand text-neutral-950 text-xs font-extrabold flex items-center justify-center shrink-0">林</div>
+                <div>
+                  <p class="text-xs font-extrabold text-neutral-900">林佳穎 <span class="font-mono text-[11px] text-neutral-500">(@student02)</span></p>
+                  <p class="text-[11px] text-emerald-700 font-bold">One 尊榮會員 · 免運＋PRO85 折扣</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-brand text-neutral-950 text-[10px] font-extrabold shrink-0">選擇登入</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-neutral-100 text-center text-xs text-neutral-500">
+        還沒有帳號嗎？
+        <button type="button" onclick="openRegisterModal()" class="text-brandDark font-extrabold hover:underline ml-1">註冊？立即建立新帳號</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 6：三步驟會員註冊 ==================== -->
+  <div id="register-modal" role="dialog" aria-modal="true" aria-labelledby="register-modal-title" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <span id="reg-step-label" class="text-[11px] font-extrabold text-brandDark bg-emerald-50 px-2.5 py-0.5 rounded-full">步驟 1 / 3</span>
+          <h3 id="register-modal-title" class="text-xl font-extrabold text-neutral-950 mt-1">建立新會員帳號</h3>
+        </div>
+        <button type="button" onclick="closeRegisterModal()" aria-label="關閉註冊視窗" class="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 font-bold">✕</button>
+      </div>
+
+      <!-- 進度條 -->
+      <div class="grid grid-cols-3 gap-1.5">
+        <div id="reg-bar-1" class="h-1.5 rounded-full bg-brand"></div>
+        <div id="reg-bar-2" class="h-1.5 rounded-full bg-neutral-200"></div>
+        <div id="reg-bar-3" class="h-1.5 rounded-full bg-neutral-200"></div>
+      </div>
+
+      <!-- 步驟 1：基本資料 -->
+      <div id="reg-step-1" class="space-y-3 text-sm">
+        <!-- 用 Google 帳號直接註冊（第一次 Google 登入時，Python 會自動建立會員） -->
+        <div id="g-signin-btn-register" class="min-h-[44px]"></div>
+        <div class="flex items-center gap-3 text-xs text-neutral-400">
+          <div class="flex-1 h-px bg-neutral-200"></div><span>或填寫資料建立帳號</span><div class="flex-1 h-px bg-neutral-200"></div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-neutral-700 mb-1">登入帳號 *</label>
+          <input id="reg-username" type="text" autocomplete="username" placeholder="3–20 碼英數底線，如 amy2026" class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-neutral-700 mb-1">登入密碼 *</label>
+          <input id="reg-password" type="password" autocomplete="new-password" placeholder="至少 6 碼" class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-neutral-700 mb-1">真實姓名／顯示名稱 *</label>
+          <input id="reg-name" type="text" placeholder="例如：陳小美" class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-neutral-700 mb-1">出生日期 *</label>
+            <input id="reg-birthday" type="date" class="w-full px-3 py-2 rounded-xl border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-neutral-700 mb-1">手機電話 *</label>
+            <input id="reg-phone" type="tel" maxlength="10" placeholder="0912345678" class="w-full px-3 py-2 rounded-xl border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+          </div>
+        </div>
+        <button type="button" onclick="nextRegStep(2)" class="w-full py-3 rounded-full bg-neutral-950 hover:bg-neutral-800 text-white font-extrabold">下一步：綁定信用卡</button>
+      </div>
+
+      <!-- 步驟 2：是否新增信用卡（可跳過） -->
+      <div id="reg-step-2" class="hidden space-y-3 text-sm">
+        <p class="text-xs text-neutral-500">綁定信用卡可加快結帳速度，您也可以先略過此步驟，之後結帳再新增。</p>
+        <input id="reg-card-number" type="text" maxlength="19" oninput="formatCardNumberInput(this)" placeholder="卡號（Visa / Master / JCB）" class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 font-mono" />
+        <div class="grid grid-cols-2 gap-3">
+          <input id="reg-card-expiry" type="text" maxlength="5" oninput="formatExpiryInput(this)" placeholder="MM/YY" class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 font-mono" />
+          <input id="reg-card-cvv" type="password" maxlength="4" placeholder="CVV" class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 font-mono" />
+        </div>
+        <div class="flex flex-col gap-2 pt-1">
+          <button type="button" onclick="nextRegStep(3, false)" class="w-full py-3 rounded-full bg-neutral-950 hover:bg-neutral-800 text-white font-extrabold">綁定卡片並繼續</button>
+          <button type="button" onclick="nextRegStep(3, true)" class="w-full py-2.5 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-xs font-bold">暫時不新增，跳過此步驟</button>
+        </div>
+      </div>
+
+      <!-- 步驟 3：是否開啟定位 -->
+      <div id="reg-step-3" class="hidden space-y-4 text-center">
+        <div class="w-16 h-16 mx-auto rounded-full bg-emerald-50 text-brand flex items-center justify-center">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+        </div>
+        <div class="space-y-1">
+          <h4 class="font-extrabold text-base text-neutral-950">是否開啟定位服務？</h4>
+          <p class="text-xs text-neutral-500">開啟定位後可自動帶入您附近的熱門餐廳與預設外送地址。</p>
+        </div>
+        <div class="flex flex-col gap-2">
+          <button type="button" onclick="finishRegister(true)" class="w-full py-3 rounded-full bg-brand hover:bg-brandDark text-neutral-950 text-sm font-extrabold">開啟定位並完成註冊</button>
+          <button type="button" onclick="finishRegister(false)" class="w-full py-2.5 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-xs font-bold">暫不開啟，直接完成註冊</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 7：我的帳號與個人資料設定 ==================== -->
+  <div id="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-modal-title" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-neutral-100 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <img id="acc-modal-avatar-img" alt="Google 大頭貼" class="hidden w-10 h-10 rounded-full object-cover border border-neutral-200" />
+          <div id="acc-modal-avatar" class="w-10 h-10 rounded-full bg-neutral-950 text-white font-extrabold flex items-center justify-center"></div>
+          <div>
+            <h3 id="account-modal-title" class="text-base font-extrabold text-neutral-950">我的帳號與個人設定</h3>
+            <p id="acc-modal-sub" class="text-xs text-neutral-500"></p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAccountModal()" aria-label="關閉帳號視窗" class="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 font-bold">✕</button>
+      </div>
+
+      <!-- 帳號分頁切換 -->
+      <div class="px-5 pt-3 flex gap-2 border-b border-neutral-100 text-xs font-bold">
+        <button type="button" id="acc-tab-profile" onclick="switchAccountTab('profile')" class="pb-2.5 px-2 border-b-2 transition">個人資料設定</button>
+        <button type="button" id="acc-tab-bindings" onclick="switchAccountTab('bindings')" class="pb-2.5 px-2 border-b-2 transition">Google 與載具綁定</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <!-- 分頁 A：個人資料設定 -->
+        <div id="acc-panel-profile" class="space-y-3 text-sm">
+          <div>
+            <label for="prof-name" class="block text-xs font-bold text-neutral-700 mb-1">姓名／顯示名稱</label>
+            <input id="prof-name" type="text" class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="prof-phone" class="block text-xs font-bold text-neutral-700 mb-1">手機電話</label>
+              <input id="prof-phone" type="tel" maxlength="10" placeholder="0912345678" class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+            </div>
+            <div>
+              <label for="prof-birthday" class="block text-xs font-bold text-neutral-700 mb-1">出生日期</label>
+              <input id="prof-birthday" type="date" class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="prof-address" class="block text-xs font-bold text-neutral-700">預設外送地址</label>
+              <button type="button" onclick="closeAccountModal(); openAddressModal('header');" class="text-[11px] font-bold text-brandDark hover:underline">從 Google 地圖標記 ↗</button>
+            </div>
+            <input id="prof-address" type="text" class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+          </div>
+          <div>
+            <label for="prof-address-note" class="block text-xs font-bold text-neutral-700 mb-1">門牌／配送備註</label>
+            <input id="prof-address-note" type="text" placeholder="例如：放警衛室、抵達致電" class="w-full px-3.5 py-2 rounded-xl border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-900" />
+          </div>
+          <button type="button" onclick="saveProfileSettings()" class="w-full py-3 rounded-full bg-brand hover:bg-brandDark text-neutral-950 text-sm font-extrabold transition">儲存個人資料變更</button>
+        </div>
+
+        <!-- 分頁 B：Google 帳號與發票載具綁定 -->
+        <div id="acc-panel-bindings" class="hidden space-y-4">
+          <div class="p-4 rounded-2xl border border-neutral-200 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-extrabold">Google 帳號繫結</span>
+              <span id="acc-google-status" class="text-xs font-bold"></span>
+            </div>
+            <p id="acc-google-email" class="text-xs text-neutral-500"></p>
+            <div id="g-signin-btn-bind" class="hidden pt-1"></div>
+            <button id="acc-google-btn" type="button" onclick="handleGoogleBindingAction()" class="px-4 py-2 rounded-xl text-xs font-bold transition"></button>
+          </div>
+
+          <div class="p-4 rounded-2xl border border-neutral-200 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-extrabold">手機條碼載具綁定</span>
+              <span id="acc-carrier-status" class="text-xs font-bold"></span>
+            </div>
+            <div class="flex gap-2">
+              <input id="acc-carrier-input" type="text" maxlength="8" oninput="onCarrierInput(this)" placeholder="/AB12345"
+                class="flex-1 px-3 py-2 rounded-xl border border-neutral-300 text-sm font-mono uppercase" />
+              <button type="button" onclick="saveCarrierFromAccount()" class="px-4 py-2 rounded-xl bg-neutral-900 text-white text-xs font-bold">儲存</button>
+            </div>
+            <button id="acc-carrier-unbind-btn" type="button" onclick="unbindCarrier()" class="hidden text-xs font-bold text-red-600 hover:underline">解除載具綁定</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-neutral-100 flex justify-between items-center safe-bottom">
+        <button type="button" onclick="logoutUser()" class="text-xs font-bold text-red-600 hover:underline">登出目前帳號</button>
+        <button type="button" onclick="closeAccountModal()" class="px-5 py-2 rounded-full bg-neutral-100 hover:bg-neutral-200 text-xs font-bold">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 8：FoodOrder One 會員管理 ==================== -->
+  <div id="vip-modal" role="dialog" aria-modal="true" aria-labelledby="vip-modal-title" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 id="vip-modal-title" class="text-xl font-extrabold">FoodOrder One 會員方案</h3>
+        <button type="button" onclick="closeVipModal()" class="w-8 h-8 rounded-full bg-neutral-100 font-bold">✕</button>
+      </div>
+      <div id="vip-modal-body" class="space-y-3 text-sm text-neutral-600"></div>
+      <div id="vip-modal-actions" class="flex flex-col gap-2"></div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 9：訂單雙向星級評價（店家評價 & 服務評價） ==================== -->
+  <div id="review-modal" role="dialog" aria-modal="true" aria-labelledby="review-modal-title" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <span id="review-type-badge" class="inline-block text-[11px] font-extrabold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full mb-1">滿意度回饋</span>
+          <h3 id="review-modal-title" class="text-xl font-extrabold text-neutral-950">為店家評價</h3>
+        </div>
+        <button type="button" onclick="closeReviewModal()" aria-label="關閉評價視窗" class="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 font-bold">✕</button>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-neutral-50 border border-neutral-200 text-xs space-y-1">
+        <p id="review-order-info" class="font-mono font-bold text-neutral-500"></p>
+        <p id="review-target-name" class="font-extrabold text-sm text-neutral-950"></p>
+      </div>
+
+      <!-- 1～5 顆星互動選擇器 -->
+      <div class="space-y-2 text-center">
+        <p class="text-xs font-bold text-neutral-600">請點選 1 到 5 顆星進行評分</p>
+        <div id="review-stars-row" class="flex items-center justify-center gap-2 py-1" role="radiogroup" aria-label="星級評分">
+          <button type="button" onclick="setReviewRating(1)" data-star="1" aria-label="1 顆星" class="text-3xl sm:text-4xl transition transform hover:scale-110 focus:outline-none">★</button>
+          <button type="button" onclick="setReviewRating(2)" data-star="2" aria-label="2 顆星" class="text-3xl sm:text-4xl transition transform hover:scale-110 focus:outline-none">★</button>
+          <button type="button" onclick="setReviewRating(3)" data-star="3" aria-label="3 顆星" class="text-3xl sm:text-4xl transition transform hover:scale-110 focus:outline-none">★</button>
+          <button type="button" onclick="setReviewRating(4)" data-star="4" aria-label="4 顆星" class="text-3xl sm:text-4xl transition transform hover:scale-110 focus:outline-none">★</button>
+          <button type="button" onclick="setReviewRating(5)" data-star="5" aria-label="5 顆星" class="text-3xl sm:text-4xl transition transform hover:scale-110 focus:outline-none">★</button>
+        </div>
+        <p id="review-rating-label" class="text-xs font-extrabold text-amber-600">5 顆星 · 非常滿意！</p>
+      </div>
+
+      <!-- 快速標籤與文字評論 -->
+      <div class="space-y-2">
+        <div id="review-quick-tags" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+        <textarea id="review-comment-input" rows="3" maxlength="120" placeholder="寫下您的用餐或配送體驗（選填）..."
+          class="w-full px-3.5 py-2.5 rounded-2xl border border-neutral-300 text-xs focus:outline-none focus:ring-2 focus:ring-neutral-900 resize-none"></textarea>
+      </div>
+
+      <div class="flex gap-2.5 pt-1">
+        <button type="button" onclick="closeReviewModal()" class="px-5 py-3 rounded-full bg-neutral-100 hover:bg-neutral-200 text-xs font-bold text-neutral-700">取消</button>
+        <button type="button" onclick="submitOrderReview()" class="flex-1 py-3 rounded-full bg-neutral-950 hover:bg-neutral-800 text-white text-xs sm:text-sm font-extrabold transition">送出星級評價</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Toast 提示條 ==================== -->
+  <div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-neutral-950 text-white px-5 py-3 rounded-full shadow-xl text-xs sm:text-sm font-bold flex items-center gap-3 max-w-[92vw]">
+    <span id="toast-msg"></span>
+    <button id="toast-action-btn" type="button" class="hidden text-brand hover:underline font-extrabold shrink-0"></button>
+  </div>
+
+  <!-- ==================== 主程式邏輯 ==================== -->
+  <script>
+    // ==========================================
+    // 1. 全域常數與費率設定
+    // ==========================================
+    // 菜單、餐廳、價格規則全部由 Python（pricing.py / data/catalog.json）提供，
+    // 由 Flask 在產生網頁時注入；前端只負責顯示。
+    const CATALOG = {{ catalog|tojson }};
+    const {
+      PRICING, REST_CATEGORIES, MEAL_CATEGORIES, CATEGORY_ADDONS, PAYMENT_METHODS,
+      DEFAULT_SAVED_CARDS, RESTAURANTS, BRAND_COMBOS, BRAND_DRINKS, BRAND_SAUCES, KIOSK_PRESETS
+    } = CATALOG;
+
+    const TOKEN_KEY = "foodorder_session_token";
+    const SYNC_INTERVAL_MS = 4000;
+
+    const STATUS_STEPS_DELIVERY = ["已接單", "餐點製作中", "外送員配送中", "已送達"];
+    const STATUS_STEPS_PICKUP = ["已接單", "餐點製作中", "備妥待取餐", "已完成取餐"];
+
+    // ==========================================
+    // 3. 使用者資料與狀態管理（透過 Python Flask API 存在雲端資料庫）
+    // ==========================================
+    function formatRelativeDate(offsetMs) {
+      const d = new Date(Date.now() + offsetMs);
+      const pad = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    let ME = null;                 // 已登入會員（從伺服器下載的資料）
+    let SESSION_TOKEN = null;      // Python 簽發的會員通行證
+    try { SESSION_TOKEN = localStorage.getItem(TOKEN_KEY); } catch {}
+    let serverVersion = 0;         // 伺服器上這位會員資料的版本號（雙端同步用）
+    let pendingFields = new Set(); // 尚未上傳的欄位
+    let pushTimer = null;
+    let localEditSeq = 0;
+    let syncTimer = null;
+    let syncBusy = false;
+
+    let GUEST_CART = [];
+    let GUEST_ADDRESS = "台中市霧峰區吉峰東路168號（朝陽科技大學）";
+    let GUEST_ADDRESS_NOTE = "";
+
+    let currentTab = "home";
+    let selectedRestCategory = "全部";
+    let selectedMealCategory = "全部";
+    let searchQuery = "";
+    let searchDebounceTimer = null;
+    let deliveryMode = "delivery";
+    let promoCode = "";
+    let selectedPaymentMethod = "cod"; // cod | card | linepay | applepay | jkopay
+    let selectedCardId = "c1";
+    let invoiceType = "carrier"; // carrier | member | donate | company
+    let activeRestaurant = null;
+    let activeMenuItem = null;
+    let customQty = 1;
+    let googleModalPurpose = "login"; // login | bind
+    let addressModalMode = "header"; // header | checkout
+    let regDraft = { username: "", password: "", name: "", birthday: "", phone: "", card: null };
+    let highlightedOrderId = null;
+    let autoAdvanceTimer = null;
+    let lastTriggerEl = null;
+    let toastTimer = null;
+
+    // ---------- 呼叫 Python API 的共用函式 ----------
+    async function api(path, { method = "GET", body } = {}) {
+      const headers = { "Content-Type": "application/json" };
+      if (SESSION_TOKEN) headers.Authorization = "Bearer " + SESSION_TOKEN;
+      let res;
+      try {
+        res = await fetch(path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+      } catch (e) {
+        throw Object.assign(new Error("無法連線伺服器，請確認網路"), { status: 0 });
+      }
+      let data = {};
+      try { data = await res.json(); } catch {}
+      if (res.status === 401 && SESSION_TOKEN && !path.startsWith("/api/auth")) {
+        clearSession();
+        renderActiveView();
+        throw Object.assign(new Error("登入已過期，請重新登入"), { status: 401 });
+      }
+      if (!res.ok) throw Object.assign(new Error(data.error || `伺服器錯誤（${res.status}）`), { status: res.status, data });
+      return data;
+    }
+
+    // 登入成功：保存通行證、載入會員資料、把訪客購物車併入
+    function applySession(data) {
+      SESSION_TOKEN = data.token;
+      try { localStorage.setItem(TOKEN_KEY, SESSION_TOKEN); } catch {}
+      ME = data.user;
+      serverVersion = data.version || 0;
+      promoCode = "";
+      if (GUEST_CART.length) {
+        ME.cart.push(...GUEST_CART);
+        GUEST_CART = [];
+        saveUsers("cart");
+      }
+      startSyncLoop();
+    }
+
+    function clearSession() {
+      SESSION_TOKEN = null;
+      ME = null;
+      serverVersion = 0;
+      pendingFields.clear();
+      clearTimeout(pushTimer);
+      pushTimer = null;
+      try { localStorage.removeItem(TOKEN_KEY); } catch {}
+    }
+
+    // 修改資料後呼叫：等 0.4 秒把變動的欄位一次上傳（避免每按一下就打一次 API）
+    const EDITABLE_FIELDS = ["display_name", "phone", "birthday", "address", "address_note",
+      "is_vip", "carrier_code", "favorites", "cart", "saved_cards"];
+    function saveUsers(...fields) {
+      if (!isLoggedIn()) return;
+      (fields.length ? fields : EDITABLE_FIELDS).forEach(f => pendingFields.add(f));
+      localEditSeq++;
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(flushSave, 400);
+    }
+
+    async function flushSave() {
+      clearTimeout(pushTimer);
+      pushTimer = null;
+      if (!isLoggedIn() || !pendingFields.size) return;
+      const body = {};
+      pendingFields.forEach(f => { body[f] = ME[f]; });
+      pendingFields.clear();
+      const seq = localEditSeq;
+      try {
+        const data = await api("/api/me", { method: "PATCH", body });
+        serverVersion = data.version;
+        // 期間沒有新的修改才套用伺服器結果（伺服器會重新計價購物車）
+        if (seq === localEditSeq && !pendingFields.size && ME) {
+          ME = data.user;
+          renderActiveView();
+        }
+      } catch (e) {
+        if (e.status === 401) return;
+        showToast(e.message || "雲端同步失敗");
+        await refreshFromServer(true);
+      }
+    }
+
+    // 從伺服器重新下載會員資料
+    async function refreshFromServer(force = false) {
+      if (!SESSION_TOKEN) return;
+      const data = await api("/api/me");
+      if (!force && (pendingFields.size || pushTimer)) return; // 本機還有沒上傳的修改，先不要蓋掉
+      ME = data.user;
+      serverVersion = data.version;
+      renderActiveView();
+    }
+
+    // 雙端同步：每 4 秒問伺服器版本號，另一台裝置有改資料就重新下載
+    async function syncTick() {
+      if (!isLoggedIn() || syncBusy || pendingFields.size || pushTimer) return;
+      if (document.visibilityState === "hidden") return;
+      syncBusy = true;
+      try {
+        const { version } = await api("/api/sync");
+        if (version !== serverVersion) {
+          await refreshFromServer();
+          setSyncBadge(`已與雲端同步 · ${formatRelativeDate(0).slice(11)}`);
+        }
+      } catch (e) {
+        if (e.status === 0) setSyncBadge("離線中 · 恢復網路後自動同步");
+      } finally {
+        syncBusy = false;
+      }
+    }
+
+    function startSyncLoop() {
+      clearInterval(syncTimer);
+      syncTimer = setInterval(syncTick, SYNC_INTERVAL_MS);
+    }
+
+    function setSyncBadge(text) {
+      const badge = document.getElementById("storage-mode-badge");
+      if (badge) badge.textContent = text;
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") syncTick();
+    });
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function isLoggedIn() {
+      return Boolean(ME && SESSION_TOKEN);
+    }
+
+    function getUser() {
+      if (isLoggedIn()) return ME;
+      return {
+        username: null,
+        display_name: "訪客",
+        phone: "",
+        birthday: "",
+        address: GUEST_ADDRESS,
+        address_note: GUEST_ADDRESS_NOTE,
+        is_vip: false,
+        google_sub: "",
+        google_email: "",
+        google_picture: "",
+        carrier_code: "",
+        saved_cards: [...DEFAULT_SAVED_CARDS],
+        favorites: [],
+        cart: GUEST_CART,
+        orders: []
+      };
+    }
+
+    // ==========================================
+    // 4. Modal 通用控制（背景鎖定、焦點管理、Esc 關閉）
+    // ==========================================
+    const MODAL_IDS = [
+      "menu-modal", "custom-modal", "address-modal", "confirm-checkout-modal",
+      "login-modal", "register-modal", "account-modal", "vip-modal", "review-modal"
+    ];
+
+    function updateBodyScrollLock() {
+      const anyOpen = MODAL_IDS.some(id => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains("hidden");
+      });
+      document.body.classList.toggle("overflow-hidden", anyOpen);
+    }
+
+    function openModalById(id) {
+      lastTriggerEl = document.activeElement;
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      modal.classList.remove("hidden");
+      updateBodyScrollLock();
+    }
+
+    function closeModalById(id) {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      modal.classList.add("hidden");
+      updateBodyScrollLock();
+      if (lastTriggerEl && typeof lastTriggerEl.focus === "function") {
+        lastTriggerEl.focus();
+      }
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key !== "Escape") return;
+      for (let i = MODAL_IDS.length - 1; i >= 0; i--) {
+        const modal = document.getElementById(MODAL_IDS[i]);
+        if (modal && !modal.classList.contains("hidden")) {
+          closeModalById(MODAL_IDS[i]);
+          break;
+        }
+      }
+    });
+
+    MODAL_IDS.forEach(id => {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      modal.addEventListener("click", e => {
+        if (e.target === modal) closeModalById(id);
+      });
+    });
+
+    function showToast(msg, actionLabel = "", actionFn = null) {
+      const toast = document.getElementById("toast");
+      const msgEl = document.getElementById("toast-msg");
+      const btnEl = document.getElementById("toast-action-btn");
+      if (!toast || !msgEl || !btnEl) return;
+
+      msgEl.textContent = msg;
+      if (actionLabel && typeof actionFn === "function") {
+        btnEl.textContent = actionLabel;
+        btnEl.classList.remove("hidden");
+        btnEl.onclick = () => {
+          toast.classList.add("hidden");
+          actionFn();
+        };
+      } else {
+        btnEl.classList.add("hidden");
+        btnEl.onclick = null;
+      }
+
+      toast.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, Math.max(3600, msg.length * 120));
+    }
+
+    // ==========================================
+    // 5. 頂部狀態列、分頁切換與搜尋分流
+    // ==========================================
+    function renderHeader() {
+      const u = getUser();
+      const logged = isLoggedIn();
+
+      const delBtn = document.getElementById("mode-delivery");
+      const pickBtn = document.getElementById("mode-pickup");
+      delBtn.className = deliveryMode === "delivery"
+        ? "px-3.5 py-1.5 rounded-full bg-neutral-950 text-white shadow-sm transition"
+        : "px-3.5 py-1.5 rounded-full text-neutral-600 hover:text-neutral-950 transition";
+      pickBtn.className = deliveryMode === "pickup"
+        ? "px-3.5 py-1.5 rounded-full bg-neutral-950 text-white shadow-sm transition"
+        : "px-3.5 py-1.5 rounded-full text-neutral-600 hover:text-neutral-950 transition";
+
+      const addrText = deliveryMode === "pickup"
+        ? "來店自取（免外送費）"
+        : (u.address || GUEST_ADDRESS);
+      document.getElementById("header-address-label").textContent = addrText;
+      document.getElementById("mobile-address-label").textContent = addrText;
+
+      const vipBtn = document.getElementById("vip-badge-btn");
+      const heroBtn = document.getElementById("hero-vip-btn");
+      const heroDesc = document.getElementById("hero-vip-desc");
+      if (u.is_vip) {
+        vipBtn.textContent = "👑 FoodOrder One 已啟用";
+        vipBtn.className = "hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-extrabold transition";
+        heroBtn.textContent = "管理 One 會員權益";
+        heroDesc.innerHTML = '您已享有無上限 <strong>$0 外送費</strong> 與 <strong>$0 平台服務費</strong>，結帳可輸入專屬折扣碼 <span class="text-white font-bold">PRO85</span> 或 <span class="text-white font-bold">VIP50</span>。';
+      } else {
+        vipBtn.textContent = "升級 One 免運";
+        vipBtn.className = "hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-extrabold transition";
+        heroBtn.textContent = "立即免費試用 One";
+        heroDesc.innerHTML = '升級 FoodOrder One 立即免除 $39 外送費與 $15 平台服務費，並解鎖專屬折扣碼 <span class="text-white font-bold">PRO85</span>（85折）與 <span class="text-white font-bold">VIP50</span>（現折$50）。';
+      }
+
+      const avatarImg = document.getElementById("account-avatar-img");
+      const avatarSpan = document.getElementById("account-avatar");
+      const guestIcon = document.getElementById("account-guest-icon");
+      const nameLabel = document.getElementById("user-name-label");
+
+      if (logged) {
+        guestIcon.classList.add("hidden");
+        nameLabel.textContent = u.display_name || u.username;
+        if (u.google_picture) {
+          avatarImg.src = u.google_picture;
+          avatarImg.classList.remove("hidden");
+          avatarSpan.classList.add("hidden");
+        } else {
+          avatarImg.classList.add("hidden");
+          avatarSpan.textContent = (u.display_name || "U").slice(0, 1);
+          avatarSpan.classList.remove("hidden");
+          avatarSpan.classList.add("inline-flex");
+        }
+      } else {
+        avatarImg.classList.add("hidden");
+        avatarSpan.classList.add("hidden");
+        avatarSpan.classList.remove("inline-flex");
+        guestIcon.classList.remove("hidden");
+        nameLabel.textContent = "登入";
+      }
+
+      const totalQty = u.cart.reduce((acc, item) => acc + item.qty, 0);
+      document.getElementById("cart-count-badge").textContent = totalQty;
+      updateMenuModalCartBar();
+
+      ["home", "favorites", "orders", "cart"].forEach(tab => {
+        const el = document.getElementById(`tab-${tab}`);
+        if (!el) return;
+        el.className = tab === currentTab
+          ? "py-3 border-b-2 border-neutral-950 text-neutral-950 whitespace-nowrap transition"
+          : "py-3 border-b-2 border-transparent text-neutral-500 hover:text-neutral-900 whitespace-nowrap transition";
+      });
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ["home", "favorites", "orders", "cart"].forEach(t => {
+        const sec = document.getElementById(`view-${t}`);
+        if (sec) sec.classList.toggle("hidden", t !== tab);
+      });
+      renderActiveView();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderActiveView() {
+      renderHeader();
+      if (currentTab === "home") renderHome();
+      else if (currentTab === "favorites") renderFavorites();
+      else if (currentTab === "orders") renderOrders();
+      else if (currentTab === "cart") renderCart();
+    }
+
+    function setDeliveryMode(mode) {
+      deliveryMode = mode;
+      renderActiveView();
+    }
+
+    function onSearchInput(val) {
+      const desk = document.getElementById("desktop-search");
+      const mob = document.getElementById("mobile-search");
+      if (desk && desk.value !== val) desk.value = val;
+      if (mob && mob.value !== val) mob.value = val;
+
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => {
+        searchQuery = val.trim().toLowerCase();
+        if (currentTab !== "home") {
+          switchTab("home");
+        } else {
+          renderRestaurants();
+        }
+      }, 150);
+    }
+
+    // ==========================================
+    // 6. 首頁：智慧口味分析推薦與餐廳卡片渲染
+    // ==========================================
+    function analyzeTastePreferences(user) {
+      const counts = {};
+      (user.orders || []).forEach(ord => {
+        (ord.items || []).forEach(item => {
+          const cat = item.restaurant_category || "速食";
+          counts[cat] = (counts[cat] || 0) + (item.qty || 1);
+        });
+      });
+      const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      return { counts, sorted, topCategory: sorted.length ? sorted[0][0] : null };
+    }
+
+    function selectRestCategory(cat) {
+      selectedRestCategory = cat;
+      renderHome();
+    }
+
+    function renderHome() {
+      const tabsEl = document.getElementById("restaurant-category-tabs");
+      tabsEl.innerHTML = REST_CATEGORIES.map(cat => {
+        const active = cat === selectedRestCategory;
+        return `<button type="button" onclick="selectRestCategory('${escapeHtml(cat)}')"
+          class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition ${active ? 'bg-neutral-950 text-white shadow-sm' : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-700'}">
+          ${escapeHtml(cat)}
+        </button>`;
+      }).join("");
+
+      renderRecommended();
+      renderRestaurants();
+    }
+
+    function renderRecommended() {
+      const u = getUser();
+      const { sorted, topCategory } = analyzeTastePreferences(u);
+      const reasonEl = document.getElementById("rec-reason");
+      const pillsEl = document.getElementById("taste-stats-pills");
+      const carouselEl = document.getElementById("recommended-carousel");
+
+      let recList = [];
+      if (topCategory) {
+        reasonEl.textContent = `根據您過往最常點購「${topCategory}」類餐點，優先為您精選同系列人氣門市`;
+        pillsEl.innerHTML = sorted.slice(0, 3).map(([cat, cnt]) =>
+          `<span class="px-2.5 py-1 rounded-full bg-neutral-100 text-neutral-700 font-bold">${escapeHtml(cat)} · ${cnt} 份</span>`
+        ).join("");
+        const primary = RESTAURANTS.filter(r => r.category === topCategory);
+        const others = RESTAURANTS.filter(r => r.category !== topCategory).sort((a, b) => b.rating - a.rating);
+        recList = [...primary, ...others].slice(0, 8);
+      } else {
+        reasonEl.textContent = "精選高評價人氣名店，下單後將依據您的點餐紀錄自動客製化推薦";
+        pillsEl.innerHTML = `<span class="px-2.5 py-1 rounded-full bg-neutral-100 text-neutral-600 font-semibold">綜合高分精選</span>`;
+        recList = [...RESTAURANTS].sort((a, b) => b.rating - a.rating).slice(0, 8);
+      }
+
+      carouselEl.innerHTML = recList.map(r => {
+        const isFav = (u.favorites || []).includes(r.id);
+        const eta = deliveryMode === "pickup" ? r.pickup_time : r.delivery_time;
+        const feeText = (deliveryMode === "pickup" || u.is_vip) ? "$0 外送費" : `$${PRICING.DELIVERY_FEE} 外送費`;
+        return `
+          <article onclick="openRestaurantModal('${r.id}')" class="snap-start shrink-0 w-[260px] sm:w-[296px] rounded-2xl border border-neutral-200 bg-white overflow-hidden hover:shadow-lg transition cursor-pointer group">
+            <div class="relative aspect-[16/10] bg-neutral-100 overflow-hidden">
+              <img src="${escapeHtml(r.cover)}" alt="${escapeHtml(r.name)}" onerror="handleImgError(this)" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+              <button type="button" onclick="toggleFavorite(event, '${r.id}')" aria-label="收藏餐廳"
+                class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 hover:bg-white shadow flex items-center justify-center text-sm transition">
+                ${isFav ? '❤️' : '🤍'}
+              </button>
+              <span class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/75 text-white text-[11px] font-bold">
+                ${escapeHtml(r.category)}
+              </span>
+            </div>
+            <div class="p-3.5 space-y-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-extrabold text-sm text-neutral-950 line-clamp-1">${escapeHtml(r.name)}</h3>
+                <span class="shrink-0 px-1.5 py-0.5 rounded-md bg-neutral-100 text-xs font-extrabold text-neutral-900">★ ${r.rating}</span>
+              </div>
+              <p class="text-xs text-neutral-500">${escapeHtml(feeText)} · ${escapeHtml(eta)}</p>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function scrollRecommended(direction) {
+      const el = document.getElementById("recommended-carousel");
+      if (el) el.scrollBy({ left: direction * 312, behavior: "smooth" });
+    }
+
+    function buildRestaurantCardHtml(r, u) {
+      const isFav = (u.favorites || []).includes(r.id);
+      const eta = deliveryMode === "pickup" ? r.pickup_time : r.delivery_time;
+      const feeText = (deliveryMode === "pickup" || u.is_vip) ? "$0 外送費" : `$${PRICING.DELIVERY_FEE} 外送費`;
+      return `
+        <article onclick="openRestaurantModal('${r.id}')" class="rounded-2xl border border-neutral-200 bg-white overflow-hidden hover:shadow-lg transition cursor-pointer group flex flex-col">
+          <div class="relative aspect-video bg-neutral-100 overflow-hidden">
+            <img src="${escapeHtml(r.cover)}" alt="${escapeHtml(r.name)}" onerror="handleImgError(this)" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            <button type="button" onclick="toggleFavorite(event, '${r.id}')" aria-label="收藏餐廳"
+              class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/95 hover:bg-white shadow flex items-center justify-center text-base transition">
+              ${isFav ? '❤️' : '🤍'}
+            </button>
+            <div class="absolute bottom-3 left-3 flex items-center gap-1.5">
+              <span class="px-2.5 py-1 rounded-full bg-black/75 text-white text-[11px] font-bold">${escapeHtml(r.category)}</span>
+              <span class="px-2.5 py-1 rounded-full bg-white/95 text-neutral-900 text-[11px] font-extrabold">${escapeHtml(eta)}</span>
+            </div>
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between space-y-2.5">
+            <div class="space-y-1">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-extrabold text-base text-neutral-950 leading-snug">${escapeHtml(r.name)}</h3>
+                <span class="shrink-0 px-2 py-0.5 rounded-lg bg-neutral-100 text-xs font-extrabold text-neutral-900">★ ${r.rating} (${escapeHtml(r.reviews)})</span>
+              </div>
+              <p class="text-xs text-neutral-500">${escapeHtml(feeText)} · 距離 ${escapeHtml(r.distance)} · 低消 $${r.min_order}</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              ${(r.tags || []).map(tag => `<span class="px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-600 text-[11px] font-semibold">${escapeHtml(tag)}</span>`).join("")}
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderRestaurants() {
+      const u = getUser();
+      const grid = document.getElementById("restaurants-grid");
+      const countLabel = document.getElementById("restaurants-count-label");
+
+      const filtered = RESTAURANTS.filter(r => {
+        const matchCat = selectedRestCategory === "全部" || r.category === selectedRestCategory;
+        if (!matchCat) return false;
+        if (!searchQuery) return true;
+        const inRest = r.name.toLowerCase().includes(searchQuery) ||
+          r.category.toLowerCase().includes(searchQuery) ||
+          (r.tags || []).some(t => t.toLowerCase().includes(searchQuery));
+        const inMenu = (r.menu || []).some(m =>
+          m.name.toLowerCase().includes(searchQuery) || m.desc.toLowerCase().includes(searchQuery)
+        );
+        return inRest || inMenu;
+      });
+
+      countLabel.textContent = `共 ${filtered.length} 間合作餐廳`;
+      if (!filtered.length) {
+        grid.innerHTML = `
+          <div class="col-span-full py-14 text-center space-y-2 bg-neutral-50 rounded-3xl border border-neutral-200">
+            <p class="text-base font-extrabold text-neutral-800">找不到符合「${escapeHtml(searchQuery)}」的餐廳或餐點</p>
+            <p class="text-xs text-neutral-500">試試搜尋「麥當勞」、「肯德基」、「披薩」、「珍珠」或切換為「全部」分類</p>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(r => buildRestaurantCardHtml(r, u)).join("");
+    }
+
+    // ==========================================
+    // 7. 口袋名單
+    // ==========================================
+    function toggleFavorite(event, restId) {
+      if (event) event.stopPropagation();
+      if (!isLoggedIn()) {
+        showToast("請先登入會員即可收藏口袋名單", "前往登入", openLoginModal);
+        return;
+      }
+      const u = getUser();
+      const idx = u.favorites.indexOf(restId);
+      if (idx >= 0) {
+        u.favorites.splice(idx, 1);
+        showToast("已從口袋名單移除");
+      } else {
+        u.favorites.push(restId);
+        showToast("已加入您的口袋名單 ❤️");
+      }
+      saveUsers("favorites");
+      renderActiveView();
+    }
+
+    function renderFavorites() {
+      const u = getUser();
+      const grid = document.getElementById("favorites-grid");
+      if (!isLoggedIn()) {
+        grid.innerHTML = `
+          <div class="col-span-full py-16 text-center space-y-3 bg-neutral-50 rounded-3xl border border-neutral-200">
+            <p class="text-base font-extrabold text-neutral-900">登入後即可檢視與管理您的口袋名單</p>
+            <button type="button" onclick="openLoginModal()" class="px-6 py-2.5 rounded-full bg-neutral-950 text-white text-xs font-extrabold">立即登入</button>
+          </div>`;
+        return;
+      }
+
+      const favRests = RESTAURANTS.filter(r => (u.favorites || []).includes(r.id));
+      if (!favRests.length) {
+        grid.innerHTML = `
+          <div class="col-span-full py-16 text-center space-y-3 bg-neutral-50 rounded-3xl border border-neutral-200">
+            <p class="text-base font-extrabold text-neutral-900">您的口袋名單目前還是空的</p>
+            <p class="text-xs text-neutral-500">點擊餐廳卡片右上角的愛心，就能把愛店收藏在這裡！</p>
+            <button type="button" onclick="switchTab('home')" class="px-6 py-2.5 rounded-full bg-neutral-950 text-white text-xs font-extrabold">去逛逛餐廳</button>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = favRests.map(r => buildRestaurantCardHtml(r, u)).join("");
+    }
+
+    // ==========================================
+    // 8. 餐廳菜單與自助點餐機（Kiosk）客製化 Modal
+    // ==========================================
+    function openRestaurantModal(restId) {
+      const rest = RESTAURANTS.find(r => r.id === restId);
+      if (!rest) return;
+      activeRestaurant = rest;
+      selectedMealCategory = "全部";
+
+      const coverEl = document.getElementById("modal-rest-cover");
+      coverEl.dataset.fallbackApplied = "";
+      coverEl.onerror = () => handleImgError(coverEl);
+      coverEl.src = rest.cover;
+
+      document.getElementById("modal-rest-name").textContent = rest.name;
+      const eta = deliveryMode === "pickup" ? rest.pickup_time : rest.delivery_time;
+      document.getElementById("modal-rest-meta").textContent = `★ ${rest.rating} (${rest.reviews}) · ${rest.category} · 預估 ${eta} · 營業時間 ${rest.hours}`;
+      document.getElementById("modal-rest-address").textContent = rest.address;
+      document.getElementById("modal-rest-notice").textContent = `門市公告：${rest.notice}`;
+
+      const encodedAddr = encodeURIComponent(rest.address);
+      document.getElementById("modal-rest-nav-link").href = `https://www.google.com/maps/search/?api=1&query=${encodedAddr}`;
+      document.getElementById("modal-rest-map-wrap").classList.add("hidden");
+      document.getElementById("toggle-rest-map-btn").textContent = "查看 Google 地圖";
+      document.getElementById("modal-rest-map-iframe").src = `https://maps.google.com/maps?q=${encodedAddr}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
+
+      renderMenuModalContent();
+      openModalById("menu-modal");
+    }
+
+    function closeMenuModal() {
+      closeModalById("menu-modal");
+    }
+
+    function toggleRestaurantMap() {
+      const wrap = document.getElementById("modal-rest-map-wrap");
+      const btn = document.getElementById("toggle-rest-map-btn");
+      const willShow = wrap.classList.contains("hidden");
+      wrap.classList.toggle("hidden", !willShow);
+      btn.textContent = willShow ? "收起 Google 地圖" : "查看 Google 地圖";
+    }
+
+    function selectMealCategory(cat) {
+      selectedMealCategory = cat;
+      renderMenuModalContent();
+    }
+
+    function renderMenuModalContent() {
+      if (!activeRestaurant) return;
+      const cats = activeRestaurant.custom_categories || MEAL_CATEGORIES;
+      const tabsEl = document.getElementById("meal-category-tabs");
+      tabsEl.innerHTML = cats.map(cat => {
+        const active = cat === selectedMealCategory;
+        return `<button type="button" onclick="selectMealCategory('${escapeHtml(cat)}')"
+          class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${active ? 'bg-neutral-950 text-white' : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-700'}">
+          ${escapeHtml(cat)}
+        </button>`;
+      }).join("");
+
+      const items = (activeRestaurant.menu || []).filter(m =>
+        selectedMealCategory === "全部" || m.category === selectedMealCategory
+      );
+
+      const listEl = document.getElementById("modal-menu-list");
+      listEl.innerHTML = items.map(item => `
+        <div onclick="openCustomModal('${activeRestaurant.id}', '${item.id}')"
+          class="p-3.5 rounded-2xl border border-neutral-200 hover:border-neutral-900 bg-white flex items-center justify-between gap-3 cursor-pointer transition group">
+          <div class="flex-1 min-w-0 space-y-1">
+            <span class="inline-block px-2 py-0.5 rounded-md bg-neutral-100 text-neutral-600 text-[10px] font-bold">${escapeHtml(item.category)}</span>
+            <h4 class="font-extrabold text-sm text-neutral-950 group-hover:text-brandDark transition">${escapeHtml(item.name)}</h4>
+            <p class="text-xs text-neutral-500 line-clamp-2 leading-relaxed">${escapeHtml(item.desc)}</p>
+            <p class="text-sm font-extrabold text-neutral-900 pt-0.5">$${item.price}</p>
+          </div>
+          <div class="relative w-24 h-24 rounded-xl bg-neutral-100 overflow-hidden shrink-0">
+            <img src="${escapeHtml(item.img)}" alt="${escapeHtml(item.name)}" onerror="handleImgError(this)" class="w-full h-full object-cover" />
+            <span class="absolute bottom-1.5 right-1.5 w-7 h-7 rounded-full bg-white shadow text-neutral-950 font-black flex items-center justify-center text-base group-hover:bg-brand transition">+</span>
+          </div>
+        </div>
+      `).join("");
+
+      updateMenuModalCartBar();
+    }
+
+    function updateMenuModalCartBar() {
+      const u = getUser();
+      const items = u.cart || [];
+      const totalQty = items.reduce((acc, item) => acc + item.qty, 0);
+      const subtotal = items.reduce((acc, item) => acc + item.unit_price * item.qty, 0);
+      const summaryEl = document.getElementById("menu-modal-cart-summary");
+      const countEl = document.getElementById("menu-modal-cart-count");
+      if (summaryEl) summaryEl.textContent = `${totalQty} 份餐點 · $${subtotal}`;
+      if (countEl) countEl.textContent = String(totalQty);
+    }
+
+    function viewCartFromMenuModal() {
+      closeMenuModal();
+      switchTab("cart");
+    }
+
+    function directCheckoutFromMenuModal() {
+      const u = getUser();
+      if (!u.cart || u.cart.length === 0) {
+        return showToast("購物車目前是空的，請先點選餐點加入購物車！");
+      }
+      closeMenuModal();
+      switchTab("cart");
+      startCheckoutFlow();
+    }
+
+    // 套餐、飲料、沾醬、食材配方（BRAND_COMBOS / BRAND_DRINKS / BRAND_SAUCES / KIOSK_PRESETS）
+    // 已移到 Python 後端 data/catalog.json，於檔案開頭由 CATALOG 取得。
+
+    let selectedKioskComboId = "single";
+    let kioskIngredientState = [];
+
+    function openCustomModal(restId, itemId) {
+      const rest = RESTAURANTS.find(r => r.id === restId);
+      if (!rest) return;
+      const item = (rest.menu || []).find(m => m.id === itemId);
+      if (!item) return;
+
+      activeRestaurant = rest;
+      activeMenuItem = item;
+      customQty = 1;
+      selectedKioskComboId = "single";
+
+      const imgEl = document.getElementById("custom-item-img");
+      imgEl.dataset.fallbackApplied = "";
+      imgEl.onerror = () => handleImgError(imgEl);
+      imgEl.src = item.img;
+
+      document.getElementById("custom-item-name").textContent = item.name;
+      document.getElementById("custom-item-desc").textContent = item.desc;
+      document.getElementById("custom-item-price").textContent = `單點價 $${item.price}`;
+      document.getElementById("custom-note").value = "";
+      document.getElementById("custom-qty-display").textContent = "1";
+
+      // 1. 套餐搭配區塊（麥當勞 / 肯德基主餐）
+      const comboSec = document.getElementById("kiosk-combo-section");
+      const brand = rest.combo_brand || "mcd";
+      if (item.allow_combo && BRAND_COMBOS[brand]) {
+        comboSec.classList.remove("hidden");
+        renderKioskComboOptions(brand);
+      } else {
+        comboSec.classList.add("hidden");
+      }
+
+      // 2. 食材與醬料 0 / 1 / 2 客製化區塊
+      const ingSec = document.getElementById("kiosk-ingredients-section");
+      const presetList = item.kiosk_preset ? KIOSK_PRESETS[item.kiosk_preset] : null;
+      if (presetList && presetList.length) {
+        ingSec.classList.remove("hidden");
+        kioskIngredientState = presetList.map(p => ({ ...p, qty: p.defaultQty }));
+        renderKioskIngredients();
+      } else {
+        ingSec.classList.add("hidden");
+        kioskIngredientState = [];
+      }
+
+      // 3. 飲品冰塊與甜度判斷
+      const isDrink = typeof item.is_drink === "boolean"
+        ? item.is_drink
+        : (item.category === "飲料" || item.category === "飲料＆湯品" || rest.category === "手搖飲");
+      const iceSel = document.getElementById("custom-ice");
+      const sugarSel = document.getElementById("custom-sugar");
+      const hintEl = document.getElementById("custom-drink-hint");
+
+      if (isDrink) {
+        iceSel.disabled = false;
+        sugarSel.disabled = false;
+        iceSel.value = "微冰";
+        sugarSel.value = "微糖";
+        hintEl.classList.add("hidden");
+      } else {
+        iceSel.value = "熱飲／不適用";
+        sugarSel.value = "無糖／不適用";
+        iceSel.disabled = true;
+        sugarSel.disabled = true;
+        hintEl.classList.remove("hidden");
+      }
+
+      // 4. 額外單點加購
+      const addonsMap = rest.custom_addons || CATEGORY_ADDONS[rest.category] || {};
+      const addonsEl = document.getElementById("custom-addons");
+      addonsEl.innerHTML = Object.entries(addonsMap).map(([label, price]) => `
+        <label class="flex items-center justify-between p-2.5 rounded-xl border border-neutral-200 hover:bg-neutral-50 cursor-pointer">
+          <span class="flex items-center gap-2 font-semibold text-neutral-800">
+            <input type="checkbox" value="${escapeHtml(label)}" data-price="${price}" onchange="updateCustomTotal()" class="accent-neutral-950 w-4 h-4 rounded" />
+            <span>${escapeHtml(label)}</span>
+          </span>
+          <span class="font-bold text-neutral-600">${price > 0 ? `+$${price}` : "免費"}</span>
+        </label>
+      `).join("");
+
+      updateCustomTotal();
+      openModalById("custom-modal");
+    }
+
+    function renderKioskComboOptions(brand) {
+      const combos = BRAND_COMBOS[brand] || [];
+      const listEl = document.getElementById("kiosk-combo-list");
+      listEl.innerHTML = combos.map(c => {
+        const active = c.id === selectedKioskComboId;
+        return `
+          <div onclick="selectKioskCombo('${brand}', '${c.id}')"
+            class="p-2.5 rounded-xl border cursor-pointer transition flex items-center justify-between ${active ? 'border-neutral-950 bg-neutral-950 text-white font-extrabold' : 'border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-800'}">
+            <div>
+              <p class="text-xs font-extrabold">${escapeHtml(c.label)}</p>
+              <p class="text-[11px] ${active ? 'text-neutral-300' : 'text-neutral-500'}">${escapeHtml(c.desc)}</p>
+            </div>
+            <span class="text-xs font-extrabold shrink-0 ml-2">${c.price > 0 ? `+$${c.price}` : "原價"}</span>
+          </div>
+        `;
+      }).join("");
+
+      const activeCombo = combos.find(c => c.id === selectedKioskComboId);
+      const detailsEl = document.getElementById("kiosk-combo-details");
+      if (activeCombo && activeCombo.id !== "single") {
+        detailsEl.classList.remove("hidden");
+        const drinkSel = document.getElementById("kiosk-combo-drink");
+        drinkSel.innerHTML = (BRAND_DRINKS[brand] || []).map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("");
+        document.getElementById("kiosk-upsize-fries-wrap").classList.toggle("hidden", !activeCombo.hasFries);
+        document.getElementById("kiosk-upsize-fries").checked = false;
+
+        const sauceWrap = document.getElementById("kiosk-sauce-wrap");
+        const showSauce = Boolean(activeCombo.hasSauce || (activeMenuItem && activeMenuItem.kiosk_preset === "nuggets"));
+        sauceWrap.classList.toggle("hidden", !showSauce);
+        if (showSauce) {
+          document.getElementById("kiosk-combo-sauce").innerHTML = (BRAND_SAUCES[brand] || []).map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+        }
+      } else {
+        detailsEl.classList.add("hidden");
+      }
+    }
+
+    function selectKioskCombo(brand, comboId) {
+      selectedKioskComboId = comboId;
+      renderKioskComboOptions(brand);
+      updateCustomTotal();
+    }
+
+    function renderKioskIngredients() {
+      const listEl = document.getElementById("kiosk-ingredients-list");
+      listEl.innerHTML = kioskIngredientState.map((ing, idx) => {
+        const labelMap = { 0: "0 (不要)", 1: "1 (正常)", 2: "2 (加量)" };
+        const canDec = ing.qty > ing.min;
+        const canInc = ing.qty < ing.max;
+        const extraTag = ing.qty > ing.defaultQty && ing.extraPrice > 0 ? ` (+$${ing.extraPrice})` : "";
+        return `
+          <div class="p-2.5 rounded-xl border border-neutral-200 bg-white flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-bold text-neutral-900">${escapeHtml(ing.name)}</span>
+                ${ing.core ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-extrabold">基本必備 · 不可歸零</span>' : ""}
+              </div>
+              <p class="text-[11px] font-semibold ${ing.qty === 0 ? 'text-red-500' : (ing.qty === 2 ? 'text-brandDark' : 'text-neutral-500')}">
+                目前設定：${labelMap[ing.qty] || ing.qty}${extraTag}
+              </p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="adjustKioskIngredient(${idx}, -1)" ${!canDec ? "disabled" : ""}
+                class="w-7 h-7 rounded-full border border-neutral-300 font-extrabold flex items-center justify-center ${canDec ? 'hover:bg-neutral-100 text-neutral-900' : 'opacity-30 cursor-not-allowed'}">−</button>
+              <span class="w-6 text-center font-extrabold text-sm text-neutral-950">${ing.qty}</span>
+              <button type="button" onclick="adjustKioskIngredient(${idx}, 1)" ${!canInc ? "disabled" : ""}
+                class="w-7 h-7 rounded-full border border-neutral-300 font-extrabold flex items-center justify-center ${canInc ? 'hover:bg-neutral-100 text-neutral-900' : 'opacity-30 cursor-not-allowed'}">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function adjustKioskIngredient(idx, delta) {
+      const ing = kioskIngredientState[idx];
+      if (!ing) return;
+      const next = ing.qty + delta;
+      if (next < ing.min || next > ing.max) return;
+      ing.qty = next;
+      renderKioskIngredients();
+      updateCustomTotal();
+    }
+
+    function resetKioskIngredients() {
+      kioskIngredientState.forEach(ing => { ing.qty = ing.defaultQty; });
+      renderKioskIngredients();
+      updateCustomTotal();
+      showToast("已恢復預設食材與醬料比例");
+    }
+
+    function closeCustomModal() {
+      closeModalById("custom-modal");
+    }
+
+    function adjustCustomQty(delta) {
+      customQty = Math.max(1, Math.min(20, customQty + delta));
+      document.getElementById("custom-qty-display").textContent = String(customQty);
+      updateCustomTotal();
+    }
+
+    function getKioskExtraCostAndSpecs() {
+      let extraCost = 0;
+      const specs = [];
+
+      // 配餐價格與飲品
+      if (activeMenuItem && activeMenuItem.allow_combo && activeRestaurant && activeRestaurant.combo_brand) {
+        const brand = activeRestaurant.combo_brand;
+        const combo = (BRAND_COMBOS[brand] || []).find(c => c.id === selectedKioskComboId);
+        if (combo && combo.id !== "single") {
+          extraCost += combo.price;
+          const drink = document.getElementById("kiosk-combo-drink")?.value || "";
+          if (drink.includes("+$10")) extraCost += 10;
+          if (drink.includes("+$15")) extraCost += 15;
+          if (drink.includes("+$45")) extraCost += 45;
+          let comboText = drink && drink !== "無需加購飲料"
+            ? `${combo.label.split("（")[0]}（${drink}）`
+            : `${combo.label.split("（")[0]}`;
+          if (combo.hasFries && document.getElementById("kiosk-upsize-fries")?.checked) {
+            extraCost += 16;
+            comboText += "＋大薯";
+          }
+          const sauceWrap = document.getElementById("kiosk-sauce-wrap");
+          if (sauceWrap && !sauceWrap.classList.contains("hidden")) {
+            const sauce = document.getElementById("kiosk-combo-sauce")?.value || "";
+            if (sauce) comboText += `＋${sauce}`;
+          }
+          specs.push(comboText);
+        }
+      }
+
+      // 食材 0 / 1 / 2 調整費用與文字
+      kioskIngredientState.forEach(ing => {
+        if (ing.qty !== ing.defaultQty) {
+          if (ing.qty === 0) specs.push(`不要${ing.name}`);
+          else if (ing.qty === 2) {
+            specs.push(`${ing.name}加量(×2)`);
+            extraCost += ing.extraPrice || 0;
+          }
+        }
+      });
+
+      return { extraCost, specs };
+    }
+
+    function updateCustomTotal() {
+      if (!activeMenuItem) return;
+      const checked = Array.from(document.querySelectorAll("#custom-addons input:checked"));
+      const addonSum = checked.reduce((acc, el) => acc + Number(el.dataset.price || 0), 0);
+      const { extraCost } = getKioskExtraCostAndSpecs();
+      const total = (activeMenuItem.price + addonSum + extraCost) * customQty;
+      document.getElementById("custom-total-btn").textContent = `$${total}`;
+    }
+
+    function confirmAddToCart() {
+      if (!activeRestaurant || !activeMenuItem) return;
+      const checked = Array.from(document.querySelectorAll("#custom-addons input:checked"));
+      const addonLabels = checked.map(el => el.value);
+      const addonSum = checked.reduce((acc, el) => acc + Number(el.dataset.price || 0), 0);
+      const { extraCost, specs } = getKioskExtraCostAndSpecs();
+
+      const unitPrice = activeMenuItem.price + addonSum + extraCost;
+      const ice = document.getElementById("custom-ice").value;
+      const sugar = document.getElementById("custom-sugar").value;
+      const note = document.getElementById("custom-note").value.trim();
+
+      const combinedAddons = [...specs, ...addonLabels];
+
+      // 結構化的客製化選項：送到 Python 後端重新計價（不信任前端算的金額）
+      const comboVisible = !document.getElementById("kiosk-combo-section").classList.contains("hidden");
+      const selection = {
+        combo_id: comboVisible ? selectedKioskComboId : "single",
+        drink: comboVisible ? (document.getElementById("kiosk-combo-drink")?.value || "") : "",
+        upsize_fries: comboVisible ? Boolean(document.getElementById("kiosk-upsize-fries")?.checked) : false,
+        ingredients: Object.fromEntries(kioskIngredientState.map(ing => [ing.name, ing.qty])),
+        addons: addonLabels
+      };
+
+      const cartItem = {
+        restaurant_id: activeRestaurant.id,
+        restaurant_name: activeRestaurant.name,
+        restaurant_category: activeRestaurant.category,
+        item_id: activeMenuItem.id,
+        name: activeMenuItem.name,
+        category: activeMenuItem.category,
+        base_price: activeMenuItem.price,
+        unit_price: unitPrice,
+        qty: customQty,
+        ice,
+        sugar,
+        addons: combinedAddons,
+        note,
+        selection
+      };
+
+      const targetCart = isLoggedIn() ? getUser().cart : GUEST_CART;
+      const existing = targetCart.find(c =>
+        c.item_id === cartItem.item_id &&
+        c.ice === cartItem.ice &&
+        c.sugar === cartItem.sugar &&
+        c.note === cartItem.note &&
+        JSON.stringify(c.addons) === JSON.stringify(cartItem.addons)
+      );
+      if (existing) {
+        existing.qty += cartItem.qty;
+      } else {
+        targetCart.push(cartItem);
+      }
+
+      saveUsers("cart");
+      closeCustomModal();
+      renderHeader();
+      showToast(`已將「${cartItem.name}」加入購物車`, "前往結帳", () => {
+        closeMenuModal();
+        switchTab("cart");
+      });
+    }
+
+    // ==========================================
+    // 9. 購物車、付款方式、發票載具、地址確認與結帳
+    // ==========================================
+    function calculateCartTotals() {
+      const u = getUser();
+      const items = u.cart || [];
+      const subtotal = items.reduce((acc, item) => acc + item.unit_price * item.qty, 0);
+
+      if (!items.length) {
+        return { subtotal: 0, deliveryFee: 0, serviceFee: 0, discount: 0, total: 0 };
+      }
+
+      const deliveryFee = (deliveryMode === "pickup" || u.is_vip) ? 0 : PRICING.DELIVERY_FEE;
+      const serviceFee = u.is_vip ? 0 : PRICING.SERVICE_FEE;
+
+      let discount = 0;
+      const code = promoCode.trim().toUpperCase();
+      if (u.is_vip && code && PRICING.VIP_PROMO_CODES[code]) {
+        const rule = PRICING.VIP_PROMO_CODES[code];
+        if (rule.type === "percent") {
+          discount = Math.round(subtotal * rule.value);
+        } else if (rule.type === "fixed") {
+          discount = Math.min(subtotal, rule.value);
+        }
+      }
+
+      const total = Math.max(0, subtotal + deliveryFee + serviceFee - discount);
+      return { subtotal, deliveryFee, serviceFee, discount, total };
+    }
+
+    function updateCartQty(idx, delta) {
+      const u = getUser();
+      if (!u.cart[idx]) return;
+      u.cart[idx].qty += delta;
+      if (u.cart[idx].qty <= 0) {
+        u.cart.splice(idx, 1);
+      }
+      saveUsers("cart");
+      renderActiveView();
+    }
+
+    function removeCartItem(idx) {
+      const u = getUser();
+      u.cart.splice(idx, 1);
+      saveUsers("cart");
+      renderActiveView();
+      showToast("已移除該項餐點");
+    }
+
+    function clearCart() {
+      const u = getUser();
+      u.cart.length = 0;
+      promoCode = "";
+      saveUsers("cart");
+      renderActiveView();
+      showToast("購物車已清空");
+    }
+
+    function onPromoInput(val) {
+      promoCode = val.trim().toUpperCase();
+    }
+
+    function applyPromo() {
+      const u = getUser();
+      const inputEl = document.getElementById("promo-input");
+      const msgEl = document.getElementById("promo-msg");
+      const code = inputEl.value.trim().toUpperCase();
+      promoCode = code;
+
+      if (!u.is_vip) {
+        msgEl.textContent = "折扣碼 PRO85 / VIP50 僅限 FoodOrder One 會員使用";
+        msgEl.className = "text-xs min-h-[16px] text-amber-600 font-semibold";
+        renderCart();
+        return;
+      }
+
+      if (!code) {
+        msgEl.textContent = "請輸入折扣碼（PRO85 或 VIP50）";
+        msgEl.className = "text-xs min-h-[16px] text-neutral-500";
+        renderCart();
+        return;
+      }
+
+      const rule = PRICING.VIP_PROMO_CODES[code];
+      if (!rule) {
+        msgEl.textContent = "無效的折扣碼，請輸入 PRO85（85折）或 VIP50（現折$50）";
+        msgEl.className = "text-xs min-h-[16px] text-red-600 font-semibold";
+        promoCode = "";
+        renderCart();
+        return;
+      }
+
+      msgEl.textContent = `已套用：${rule.label}！`;
+      msgEl.className = "text-xs min-h-[16px] text-emerald-700 font-bold";
+      renderCart();
+    }
+
+    function selectPaymentMethod(methodId) {
+      selectedPaymentMethod = methodId;
+      renderCartPaymentAndInvoice();
+    }
+
+    function selectSavedCard(cardId) {
+      selectedCardId = cardId;
+      renderCartPaymentAndInvoice();
+    }
+
+    function toggleNewCardForm() {
+      document.getElementById("new-card-form").classList.toggle("hidden");
+    }
+
+    function detectCardBrand(digits) {
+      if (/^4/.test(digits)) return "VISA";
+      if (/^(5[1-5]|2[2-7])/.test(digits)) return "Mastercard";
+      if (/^35/.test(digits)) return "JCB";
+      return "";
+    }
+
+    function formatCardNumberInput(el) {
+      const digits = el.value.replace(/\D/g, "").slice(0, 16);
+      el.value = digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+      const brandEl = document.getElementById("detected-card-brand");
+      if (brandEl && el.id === "new-card-number") {
+        brandEl.textContent = detectCardBrand(digits);
+      }
+    }
+
+    function formatExpiryInput(el) {
+      const digits = el.value.replace(/\D/g, "").slice(0, 4);
+      el.value = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+    }
+
+    function saveNewCardFromCart() {
+      const rawNum = document.getElementById("new-card-number").value.replace(/\D/g, "");
+      const expiry = document.getElementById("new-card-expiry").value.trim();
+      const cvv = document.getElementById("new-card-cvv").value.trim();
+      if (rawNum.length < 15) return showToast("請輸入 15–16 碼信用卡號");
+      if (!/^\d{2}\/\d{2}$/.test(expiry)) return showToast("請輸入有效期限（MM/YY）");
+      if (cvv.length < 3) return showToast("請輸入 3–4 碼安全碼 CVV");
+
+      const u = getUser();
+      const newCard = {
+        id: "card_" + Date.now(),
+        brand: detectCardBrand(rawNum) || "VISA",
+        last4: rawNum.slice(-4),
+        expiry
+      };
+      u.saved_cards.unshift(newCard);
+      selectedCardId = newCard.id;
+      saveUsers("saved_cards");
+
+      document.getElementById("new-card-number").value = "";
+      document.getElementById("new-card-expiry").value = "";
+      document.getElementById("new-card-cvv").value = "";
+      document.getElementById("new-card-holder").value = "";
+      document.getElementById("new-card-form").classList.add("hidden");
+      renderCartPaymentAndInvoice();
+      showToast(`已新增並選用 ${newCard.brand} •••• ${newCard.last4}`);
+    }
+
+    function isValidCarrier(code) {
+      return /^\/[0-9A-Z.+-]{7}$/.test(code);
+    }
+
+    function onCarrierInput(el) {
+      let val = el.value.toUpperCase().replace(/\s/g, "");
+      if (val && !val.startsWith("/")) val = "/" + val;
+      el.value = val.slice(0, 8);
+    }
+
+    function setInvoiceType(type) {
+      invoiceType = type;
+      renderCartPaymentAndInvoice();
+    }
+
+    function setDonateCode(code) {
+      document.getElementById("checkout-donate-input").value = code;
+    }
+
+    function bindCarrierFromCheckout() {
+      const code = document.getElementById("checkout-carrier-input").value.trim().toUpperCase();
+      if (!isValidCarrier(code)) {
+        return showToast("載具格式錯誤，須為 / 開頭共 8 碼（例如 /AB12345）");
+      }
+      if (isLoggedIn()) {
+        const u = getUser();
+        u.carrier_code = code;
+        saveUsers("carrier_code");
+      }
+      showToast(`已設定手機條碼載具 ${code}`);
+    }
+
+    function getPaymentSummaryLabel() {
+      const m = PAYMENT_METHODS.find(p => p.id === selectedPaymentMethod);
+      if (selectedPaymentMethod === "card") {
+        const u = getUser();
+        const card = (u.saved_cards || []).find(c => c.id === selectedCardId) || u.saved_cards[0];
+        return card ? `信用卡 (${card.brand} •••• ${card.last4})` : "信用卡付款";
+      }
+      return m ? m.label : "貨到付款（現金）";
+    }
+
+    function getInvoiceSummaryLabel() {
+      if (invoiceType === "carrier") {
+        const code = document.getElementById("checkout-carrier-input").value.trim().toUpperCase();
+        return code ? `手機條碼載具 ${code}` : "手機條碼載具";
+      }
+      if (invoiceType === "member") return "美味快點會員雲端發票";
+      if (invoiceType === "donate") {
+        const code = document.getElementById("checkout-donate-input").value.trim() || "919";
+        return `愛心捐贈碼 ${code}`;
+      }
+      if (invoiceType === "company") {
+        const tax = document.getElementById("checkout-taxid-input").value.trim();
+        return `公司三聯式發票（統編 ${tax}）`;
+      }
+      return "雲端電子發票";
+    }
+
+    function renderCartPaymentAndInvoice() {
+      const u = getUser();
+
+      const payListEl = document.getElementById("payment-methods-list");
+      payListEl.innerHTML = PAYMENT_METHODS.map(pm => {
+        const active = pm.id === selectedPaymentMethod;
+        return `
+          <label onclick="selectPaymentMethod('${pm.id}')"
+            class="flex items-center justify-between p-3 rounded-2xl border cursor-pointer transition ${active ? 'border-neutral-950 bg-white shadow-sm' : 'border-neutral-200 bg-white/70 hover:bg-white'}">
+            <div class="flex items-center gap-2.5">
+              <span class="w-4 h-4 rounded-full border flex items-center justify-center ${active ? 'border-neutral-950' : 'border-neutral-400'}">
+                ${active ? '<span class="w-2 h-2 rounded-full bg-neutral-950"></span>' : ''}
+              </span>
+              <div>
+                <p class="text-xs font-extrabold text-neutral-900">${escapeHtml(pm.label)}</p>
+                <p class="text-[11px] text-neutral-500">${escapeHtml(pm.desc)}</p>
+              </div>
+            </div>
+          </label>
+        `;
+      }).join("");
+
+      const cardPanel = document.getElementById("credit-card-panel");
+      cardPanel.classList.toggle("hidden", selectedPaymentMethod !== "card");
+      if (selectedPaymentMethod === "card") {
+        const cards = u.saved_cards || [];
+        document.getElementById("saved-cards-list").innerHTML = cards.map(c => {
+          const active = c.id === selectedCardId;
+          return `
+            <div onclick="selectSavedCard('${c.id}')"
+              class="p-2.5 rounded-xl border flex items-center justify-between text-xs cursor-pointer ${active ? 'border-brand bg-emerald-50/60 font-extrabold' : 'border-neutral-200 hover:bg-neutral-50'}">
+              <span>${escapeHtml(c.brand)} •••• ${escapeHtml(c.last4)}</span>
+              <span class="text-neutral-400">到期 ${escapeHtml(c.expiry)}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      ["carrier", "member", "donate", "company"].forEach(t => {
+        const btn = document.getElementById(`inv-btn-${t}`);
+        if (btn) {
+          btn.className = t === invoiceType
+            ? "py-2 px-2.5 rounded-xl border border-neutral-950 bg-neutral-950 text-white text-center transition"
+            : "py-2 px-2.5 rounded-xl border border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400 text-center transition";
+        }
+      });
+
+      document.getElementById("inv-panel-carrier").classList.toggle("hidden", invoiceType !== "carrier");
+      document.getElementById("inv-panel-donate").classList.toggle("hidden", invoiceType !== "donate");
+      document.getElementById("inv-panel-company").classList.toggle("hidden", invoiceType !== "company");
+
+      const carrierInput = document.getElementById("checkout-carrier-input");
+      if (carrierInput && !carrierInput.value && u.carrier_code) {
+        carrierInput.value = u.carrier_code;
+      }
+    }
+
+    function renderCart() {
+      const u = getUser();
+      const items = u.cart || [];
+      const listEl = document.getElementById("cart-items-list");
+      const clearBtn = document.getElementById("clear-cart-btn");
+      const multiWarn = document.getElementById("multi-store-warning");
+
+      clearBtn.classList.toggle("hidden", items.length === 0);
+
+      const distinctStores = new Set(items.map(i => i.restaurant_id));
+      multiWarn.classList.toggle("hidden", distinctStores.size <= 1);
+
+      if (!items.length) {
+        listEl.innerHTML = `
+          <div class="py-16 text-center space-y-3 bg-neutral-50 rounded-3xl border border-neutral-200">
+            <p class="text-base font-extrabold text-neutral-900">您的購物車目前是空的</p>
+            <p class="text-xs text-neutral-500">快去挑選喜歡的餐廳與餐點吧！</p>
+            <button type="button" onclick="switchTab('home')" class="px-6 py-2.5 rounded-full bg-neutral-950 text-white text-xs font-extrabold">瀏覽合作餐廳</button>
+          </div>`;
+      } else {
+        listEl.innerHTML = items.map((item, idx) => {
+          const specParts = [];
+          if (item.ice && !item.ice.includes("不適用")) specParts.push(item.ice);
+          if (item.sugar && !item.sugar.includes("不適用")) specParts.push(item.sugar);
+          if (item.addons && item.addons.length) specParts.push(item.addons.join("、"));
+          if (item.note) specParts.push(`備註：${item.note}`);
+
+          return `
+            <div class="p-4 rounded-2xl border border-neutral-200 bg-white flex items-start justify-between gap-4">
+              <div class="space-y-1 flex-1 min-w-0">
+                <p class="text-[11px] font-bold text-brandDark">${escapeHtml(item.restaurant_name)}</p>
+                <h4 class="font-extrabold text-sm sm:text-base text-neutral-950">${escapeHtml(item.name)}</h4>
+                ${specParts.length ? `<p class="text-xs text-neutral-500 leading-relaxed">${escapeHtml(specParts.join(" · "))}</p>` : ""}
+                <p class="text-sm font-extrabold text-neutral-900 pt-1">$${item.unit_price * item.qty} <span class="text-xs font-normal text-neutral-400">($${item.unit_price}/份)</span></p>
+              </div>
+              <div class="flex flex-col items-end gap-2 shrink-0">
+                <div class="flex items-center border border-neutral-200 rounded-full overflow-hidden">
+                  <button type="button" onclick="updateCartQty(${idx}, -1)" aria-label="減少數量" class="w-8 h-8 font-bold hover:bg-neutral-100">−</button>
+                  <span class="w-7 text-center text-xs font-extrabold">${item.qty}</span>
+                  <button type="button" onclick="updateCartQty(${idx}, 1)" aria-label="增加數量" class="w-8 h-8 font-bold hover:bg-neutral-100">+</button>
+                </div>
+                <button type="button" onclick="removeCartItem(${idx})" class="text-[11px] font-bold text-neutral-400 hover:text-red-600 transition">移除</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const vipBanner = document.getElementById("vip-promo-banner");
+      const promoInput = document.getElementById("promo-input");
+      const promoBtn = document.getElementById("promo-apply-btn");
+
+      if (u.is_vip) {
+        vipBanner.className = "p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs leading-relaxed";
+        vipBanner.innerHTML = `👑 <strong>FoodOrder One 尊榮禮遇生效中</strong>：已為您折抵 $${PRICING.DELIVERY_FEE} 外送費與 $${PRICING.SERVICE_FEE} 平台服務費！`;
+        promoInput.disabled = false;
+        promoBtn.disabled = false;
+      } else {
+        vipBanner.className = "p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed flex items-center justify-between gap-2";
+        vipBanner.innerHTML = `
+          <span>升級 One 會員立省 $${PRICING.DELIVERY_FEE + PRICING.SERVICE_FEE} 運費與服務費</span>
+          <button type="button" onclick="openVipModal()" class="px-3 py-1 rounded-full bg-neutral-950 text-white font-bold shrink-0">升級</button>
+        `;
+        promoInput.disabled = true;
+        promoBtn.disabled = true;
+      }
+
+      renderCartPaymentAndInvoice();
+
+      const totals = calculateCartTotals();
+      document.getElementById("sum-subtotal").textContent = `$${totals.subtotal}`;
+      document.getElementById("sum-mode-label").textContent = deliveryMode === "pickup" ? "自取免運" : "外送";
+      document.getElementById("sum-delivery").textContent = `$${totals.deliveryFee}`;
+      document.getElementById("sum-service").textContent = `$${totals.serviceFee}`;
+      document.getElementById("sum-discount").textContent = `-$${totals.discount}`;
+      document.getElementById("sum-total").textContent = `$${totals.total}`;
+
+      const checkoutBtn = document.getElementById("checkout-btn");
+      checkoutBtn.disabled = items.length === 0;
+    }
+
+    function startCheckoutFlow() {
+      const u = getUser();
+      if (!u.cart.length) return showToast("購物車內尚無餐點");
+
+      if (!isLoggedIn()) {
+        showToast("請先登入或快速註冊後即可完成結帳", "前往登入", openLoginModal);
+        openLoginModal();
+        return;
+      }
+
+      if (invoiceType === "carrier") {
+        const code = document.getElementById("checkout-carrier-input").value.trim().toUpperCase();
+        if (!isValidCarrier(code)) {
+          return showToast("請輸入正確的手機條碼載具（/ 開頭共 8 碼）");
+        }
+      } else if (invoiceType === "donate") {
+        const dCode = document.getElementById("checkout-donate-input").value.trim();
+        if (!/^\d{3,7}$/.test(dCode)) {
+          return showToast("愛心捐贈碼須為 3–7 碼數字");
+        }
+      } else if (invoiceType === "company") {
+        const taxId = document.getElementById("checkout-taxid-input").value.trim();
+        if (!/^\d{8}$/.test(taxId)) {
+          return showToast("公司統一編號須為 8 碼數字");
+        }
+      }
+
+      openAddressModal("checkout");
+    }
+
+    function openAddressModal(mode = "header") {
+      addressModalMode = mode;
+      const u = getUser();
+      const badge = document.getElementById("address-step-badge");
+      const title = document.getElementById("address-modal-title");
+      const confirmBtn = document.getElementById("addr-confirm-btn");
+      const inputSec = document.getElementById("address-input-section");
+      const pickupSec = document.getElementById("pickup-address-info");
+
+      const currentAddr = u.address || GUEST_ADDRESS;
+      document.getElementById("addr-input").value = currentAddr;
+      document.getElementById("addr-note-input").value = u.address_note || GUEST_ADDRESS_NOTE || "";
+
+      if (mode === "checkout") {
+        badge.classList.remove("hidden");
+        title.textContent = deliveryMode === "pickup" ? "確認自取門市位置" : "確認配送地址與 Google 地圖標記";
+        confirmBtn.textContent = "確認地址，前往最後確認 →";
+      } else {
+        badge.classList.add("hidden");
+        title.textContent = "設定預設外送地址";
+        confirmBtn.textContent = "儲存外送地址";
+      }
+
+      if (mode === "checkout" && deliveryMode === "pickup") {
+        inputSec.classList.add("hidden");
+        pickupSec.classList.remove("hidden");
+        const firstRest = RESTAURANTS.find(r => r.id === u.cart[0]?.restaurant_id) || RESTAURANTS[0];
+        const storeText = `${firstRest.name}（${firstRest.address}）`;
+        document.getElementById("pickup-store-address-text").textContent = storeText;
+        updateAddressMapEmbed(firstRest.address);
+      } else {
+        inputSec.classList.remove("hidden");
+        pickupSec.classList.add("hidden");
+        updateAddressMapEmbed(currentAddr);
+      }
+
+      openModalById("address-modal");
+    }
+
+    function closeAddressModal() {
+      closeModalById("address-modal");
+    }
+
+    function updateAddressMapEmbed(queryText) {
+      const q = encodeURIComponent(queryText || "台中市霧峰區吉峰東路168號");
+      document.getElementById("addr-map-iframe").src = `https://maps.google.com/maps?q=${q}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
+      document.getElementById("addr-map-ext-link").href = `https://www.google.com/maps/search/?api=1&query=${q}`;
+    }
+
+    function previewAddressOnMap() {
+      const addr = document.getElementById("addr-input").value.trim();
+      if (!addr) return showToast("請先輸入地址再標記地圖");
+      updateAddressMapEmbed(addr);
+      showToast("已在地圖上更新標記位置");
+    }
+
+    function pickPresetAddress(addr) {
+      document.getElementById("addr-input").value = addr;
+      updateAddressMapEmbed(addr);
+    }
+
+    function useGpsForAddress() {
+      if (!navigator.geolocation) {
+        return showToast("您的瀏覽器不支援定位功能");
+      }
+      showToast("正在取得您的 GPS 定位...");
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const coords = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+          document.getElementById("addr-input").value = coords;
+          updateAddressMapEmbed(coords);
+          showToast("已帶入您目前的位置座標");
+        },
+        () => {
+          showToast("無法取得定位權限，請手動輸入地址或點選常用地標");
+        }
+      );
+    }
+
+    function confirmAddressStep() {
+      const addr = document.getElementById("addr-input").value.trim();
+      const note = document.getElementById("addr-note-input").value.trim();
+
+      if (!(addressModalMode === "checkout" && deliveryMode === "pickup") && !addr) {
+        return showToast("請輸入外送地址");
+      }
+
+      if (isLoggedIn()) {
+        const u = getUser();
+        if (addr) u.address = addr;
+        u.address_note = note;
+        saveUsers("address", "address_note");
+      } else {
+        if (addr) GUEST_ADDRESS = addr;
+        GUEST_ADDRESS_NOTE = note;
+      }
+
+      renderHeader();
+      closeAddressModal();
+
+      if (addressModalMode === "checkout") {
+        openConfirmCheckoutModal();
+      } else {
+        showToast("已更新您的外送地址");
+      }
+    }
+
+    function openConfirmCheckoutModal() {
+      const u = getUser();
+      const totals = calculateCartTotals();
+
+      document.getElementById("cf-mode").textContent = deliveryMode === "pickup" ? "來店自取（免外送費）" : "外送員專人配送";
+
+      if (deliveryMode === "pickup") {
+        const firstRest = RESTAURANTS.find(r => r.id === u.cart[0]?.restaurant_id) || RESTAURANTS[0];
+        document.getElementById("cf-address").textContent = `${firstRest.name} · ${firstRest.address}`;
+      } else {
+        const noteStr = u.address_note ? `（備註：${u.address_note}）` : "";
+        document.getElementById("cf-address").textContent = `${u.address}${noteStr}`;
+      }
+
+      document.getElementById("cf-payment").textContent = getPaymentSummaryLabel();
+      document.getElementById("cf-invoice").textContent = getInvoiceSummaryLabel();
+      document.getElementById("cf-promo").textContent = totals.discount > 0 ? `${promoCode}（折抵 $${totals.discount}）` : "未使用";
+
+      document.getElementById("cf-items").innerHTML = u.cart.map(item => `
+        <div class="flex justify-between items-center text-xs py-1.5 border-b border-neutral-100">
+          <span class="font-semibold text-neutral-800">${escapeHtml(item.name)} × ${item.qty}</span>
+          <span class="font-bold text-neutral-900">$${item.unit_price * item.qty}</span>
+        </div>
+      `).join("");
+
+      document.getElementById("cf-total").textContent = `$${totals.total}`;
+      openModalById("confirm-checkout-modal");
+    }
+
+    function closeConfirmCheckoutModal() {
+      closeModalById("confirm-checkout-modal");
+    }
+
+    function backToAddressStep() {
+      closeConfirmCheckoutModal();
+      openAddressModal("checkout");
+    }
+
+    let checkoutBusy = false;
+    async function executeCheckout() {
+      const u = getUser();
+      if (!u.cart.length || checkoutBusy) return;
+      checkoutBusy = true;
+      try {
+        await flushSave(); // 先把地址等修改上傳，再請伺服器建立訂單
+        const data = await api("/api/orders", {
+          method: "POST",
+          body: {
+            cart: u.cart,
+            delivery_mode: deliveryMode,
+            payment_label: getPaymentSummaryLabel(),
+            invoice_label: getInvoiceSummaryLabel(),
+            promo_code: promoCode
+          }
+        });
+        ME = data.user;
+        serverVersion = data.version;
+        promoCode = "";
+        highlightedOrderId = data.order.order_id;
+        closeConfirmCheckoutModal();
+        showToast(`訂單 ${data.order.order_id} 已成立！實付 $${data.order.total}，正在為您追蹤餐點進度`);
+        switchTab("orders");
+      } catch (e) {
+        showToast("結帳失敗：" + e.message);
+      } finally {
+        checkoutBusy = false;
+      }
+    }
+
+    // ==========================================
+    // 10. 歷史訂單與即時狀態追蹤（狀態存在伺服器，手機與電腦看到的進度一致）
+    // ==========================================
+    async function advanceOrderStatus(orderId) {
+      try {
+        const data = await api(`/api/orders/${encodeURIComponent(orderId)}/advance`, { method: "POST" });
+        ME = data.user;
+        serverVersion = data.version;
+        renderActiveView();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    function toggleAutoAdvance(enabled) {
+      clearInterval(autoAdvanceTimer);
+      autoAdvanceTimer = null;
+      if (enabled) {
+        autoAdvanceTimer = setInterval(async () => {
+          if (!isLoggedIn()) return;
+          try {
+            const data = await api("/api/orders/advance_all", { method: "POST" });
+            if (data.changed) {
+              ME = data.user;
+              serverVersion = data.version;
+              if (currentTab === "orders") renderOrders();
+            }
+          } catch (e) { console.warn(e); }
+        }, 10000);
+        showToast("已開啟每 10 秒自動推進訂單進度");
+      }
+    }
+
+    function reorderOrder(orderId) {
+      const u = getUser();
+      const ord = (u.orders || []).find(o => o.order_id === orderId);
+      if (!ord) return;
+      const cloned = JSON.parse(JSON.stringify(ord.items || []));
+      u.cart.push(...cloned);
+      saveUsers("cart");
+      showToast("已將歷史訂單餐點加入購物車！");
+      switchTab("cart");
+    }
+
+    function renderOrders() {
+      const u = getUser();
+      const listEl = document.getElementById("orders-list");
+
+      if (!isLoggedIn()) {
+        listEl.innerHTML = `
+          <div class="py-16 text-center space-y-3 bg-neutral-50 rounded-3xl border border-neutral-200">
+            <p class="text-base font-extrabold text-neutral-900">登入後即可檢視歷史訂單與即時追蹤</p>
+            <button type="button" onclick="openLoginModal()" class="px-6 py-2.5 rounded-full bg-neutral-950 text-white text-xs font-extrabold">立即登入</button>
+          </div>`;
+        return;
+      }
+
+      const orders = u.orders || [];
+      if (!orders.length) {
+        listEl.innerHTML = `
+          <div class="py-16 text-center space-y-3 bg-neutral-50 rounded-3xl border border-neutral-200">
+            <p class="text-base font-extrabold text-neutral-900">您目前還沒有歷史訂單</p>
+            <p class="text-xs text-neutral-500">完成第一筆點餐後，就能在這裡追蹤出餐與外送進度！</p>
+            <button type="button" onclick="switchTab('home')" class="px-6 py-2.5 rounded-full bg-neutral-950 text-white text-xs font-extrabold">立即前往點餐</button>
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = orders.map(ord => {
+        const steps = ord.delivery_mode === "pickup" ? STATUS_STEPS_PICKUP : STATUS_STEPS_DELIVERY;
+        const curIdx = Math.min(3, Math.max(0, ord.status_index || 0));
+        const isDone = curIdx >= 3;
+        const isHighlight = ord.order_id === highlightedOrderId;
+
+        return `
+          <article class="p-5 sm:p-6 rounded-3xl border ${isHighlight ? 'border-brand ring-2 ring-brand/20' : 'border-neutral-200'} bg-white space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-xs font-extrabold text-neutral-500">${escapeHtml(ord.order_id)}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${isDone ? 'bg-neutral-100 text-neutral-700' : 'bg-emerald-50 text-emerald-700'}">
+                    ${escapeHtml(steps[curIdx])}
+                  </span>
+                </div>
+                <p class="text-xs text-neutral-400 mt-1">${escapeHtml(ord.created_at)} · ${escapeHtml(ord.payment_label)} · ${escapeHtml(ord.invoice_label)}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-lg font-extrabold text-neutral-950">$${ord.total}</p>
+                <p class="text-[11px] text-neutral-500 truncate max-w-[240px]">${escapeHtml(ord.delivery_address)}</p>
+              </div>
+            </div>
+
+            <!-- 4 階段進度條 -->
+            <div class="grid grid-cols-4 gap-2">
+              ${steps.map((stepLabel, sIdx) => {
+                const passed = sIdx <= curIdx;
+                return `
+                  <div class="space-y-1.5">
+                    <div class="h-1.5 rounded-full ${passed ? 'bg-brand' : 'bg-neutral-200'}"></div>
+                    <p class="text-[11px] font-bold text-center ${passed ? 'text-neutral-900' : 'text-neutral-400'}">${escapeHtml(stepLabel)}</p>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+
+            <!-- 餐點列表 -->
+            <div class="space-y-1.5 bg-neutral-50 rounded-2xl p-3.5 text-xs">
+              ${(ord.items || []).map(it => `
+                <div class="flex justify-between gap-2">
+                  <span class="font-semibold text-neutral-800">${escapeHtml(it.restaurant_name)} · ${escapeHtml(it.name)} × ${it.qty}</span>
+                  <span class="font-bold text-neutral-900">$${it.unit_price * it.qty}</span>
+                </div>
+              `).join("")}
+            </div>
+
+            ${(ord.store_review || ord.service_review) ? `
+              <div class="flex flex-wrap gap-2 text-[11px]">
+                ${ord.store_review ? `
+                  <div class="px-3 py-1.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900">
+                    <span class="font-extrabold">店家評價 ${"★".repeat(ord.store_review.rating)}${"☆".repeat(5 - ord.store_review.rating)}</span>
+                    ${ord.store_review.comment ? `<span class="text-amber-800 ml-1">「${escapeHtml(ord.store_review.comment)}」</span>` : ""}
+                  </div>` : ""}
+                ${ord.service_review ? `
+                  <div class="px-3 py-1.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+                    <span class="font-extrabold">服務評價 ${"★".repeat(ord.service_review.rating)}${"☆".repeat(5 - ord.service_review.rating)}</span>
+                    ${ord.service_review.comment ? `<span class="text-emerald-800 ml-1">「${escapeHtml(ord.service_review.comment)}」</span>` : ""}
+                  </div>` : ""}
+              </div>
+            ` : ""}
+
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+              ${!isDone ? `<button type="button" onclick="advanceOrderStatus('${escapeHtml(ord.order_id)}')" class="px-4 py-2 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-extrabold transition">推進下一階段進度 →</button>` : ""}
+              ${isDone ? `
+                <button type="button" onclick="openReviewModal('${escapeHtml(ord.order_id)}', 'store')" class="px-4 py-2 rounded-full border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-extrabold transition">
+                  ${ord.store_review ? `★ 店家已評 ${ord.store_review.rating} 星` : "☆ 為店家評價"}
+                </button>
+                <button type="button" onclick="openReviewModal('${escapeHtml(ord.order_id)}', 'service')" class="px-4 py-2 rounded-full border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-extrabold transition">
+                  ${ord.service_review ? `★ 服務已評 ${ord.service_review.rating} 星` : "☆ 服務評價"}
+                </button>
+              ` : ""}
+              <button type="button" onclick="reorderOrder('${escapeHtml(ord.order_id)}')" class="px-4 py-2 rounded-full bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-extrabold transition">再次點購</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // 訂單雙向星級評價（店家評價 & 服務評價）
+    const REVIEW_STAR_TEXTS = {
+      1: "1 顆星 · 非常不滿意",
+      2: "2 顆星 · 尚有改進空間",
+      3: "3 顆星 · 普通一般",
+      4: "4 顆星 · 表現不錯！",
+      5: "5 顆星 · 非常滿意！"
+    };
+    const REVIEW_TAGS_BY_TYPE = {
+      store: ["餐點熱騰騰", "份量十足", "客製化完全正確", "包裝乾淨完整", "美味推薦"],
+      service: ["準時送達", "態度親切有禮", "餐點無灑漏", "取餐流程順暢", "外送員辛苦了"]
+    };
+    let activeReviewOrderId = null;
+    let activeReviewType = "store"; // store | service
+    let activeReviewRating = 5;
+
+    function openReviewModal(orderId, type) {
+      const u = getUser();
+      const ord = (u.orders || []).find(o => o.order_id === orderId);
+      if (!ord) return;
+
+      activeReviewOrderId = orderId;
+      activeReviewType = type;
+
+      const existing = type === "store" ? ord.store_review : ord.service_review;
+      activeReviewRating = existing ? existing.rating : 5;
+
+      const storeNames = [...new Set((ord.items || []).map(i => i.restaurant_name))].join("、");
+      document.getElementById("review-type-badge").textContent = type === "store" ? "餐廳餐點滿意度" : "外送／取餐服務滿意度";
+      document.getElementById("review-modal-title").textContent = type === "store" ? "為店家評價" : "服務評價";
+      document.getElementById("review-order-info").textContent = `訂單編號：${ord.order_id} · ${ord.created_at}`;
+      document.getElementById("review-target-name").textContent = type === "store"
+        ? `評價店家：${storeNames}`
+        : `評價服務：${ord.delivery_mode === "pickup" ? "門市現場自取服務" : "外送員專人配送服務"}`;
+
+      document.getElementById("review-comment-input").value = existing ? (existing.comment || "") : "";
+      document.getElementById("review-quick-tags").innerHTML = (REVIEW_TAGS_BY_TYPE[type] || []).map(tag => `
+        <button type="button" onclick="appendReviewTag('${escapeHtml(tag)}')"
+          class="px-2.5 py-1 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-bold transition">+ ${escapeHtml(tag)}</button>
+      `).join("");
+
+      setReviewRating(activeReviewRating);
+      openModalById("review-modal");
+    }
+
+    function closeReviewModal() {
+      closeModalById("review-modal");
+    }
+
+    function setReviewRating(star) {
+      activeReviewRating = Math.max(1, Math.min(5, Number(star) || 5));
+      document.querySelectorAll("#review-stars-row button").forEach(btn => {
+        const s = Number(btn.dataset.star);
+        btn.className = s <= activeReviewRating
+          ? "text-3xl sm:text-4xl text-amber-400 transition transform hover:scale-110 focus:outline-none"
+          : "text-3xl sm:text-4xl text-neutral-300 transition transform hover:scale-110 focus:outline-none";
+      });
+      document.getElementById("review-rating-label").textContent = REVIEW_STAR_TEXTS[activeReviewRating] || "";
+    }
+
+    function appendReviewTag(tag) {
+      const input = document.getElementById("review-comment-input");
+      const cur = input.value.trim();
+      if (cur.includes(tag)) return;
+      input.value = cur ? `${cur}、${tag}` : tag;
+    }
+
+    async function submitOrderReview() {
+      try {
+        const data = await api(`/api/orders/${encodeURIComponent(activeReviewOrderId)}/review`, {
+          method: "POST",
+          body: {
+            type: activeReviewType,
+            rating: activeReviewRating,
+            comment: document.getElementById("review-comment-input").value.trim()
+          }
+        });
+        ME = data.user;
+        serverVersion = data.version;
+        showToast(activeReviewType === "store"
+          ? `感謝您為店家留下 ${activeReviewRating} 顆星評價！`
+          : `感謝您對本次服務留下 ${activeReviewRating} 顆星評價！`);
+        closeReviewModal();
+        renderOrders();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    // ==========================================
+    // 11. 登入與三步驟註冊
+    // ==========================================
+    function handleAccountBtnClick() {
+      if (isLoggedIn()) openAccountModal("profile");
+      else openLoginModal();
+    }
+
+    function openLoginModal() {
+      googleModalPurpose = "login";
+      document.getElementById("login-username").value = "";
+      document.getElementById("login-password").value = "";
+      document.getElementById("demo-account-list").classList.add("hidden");
+      const chevron = document.getElementById("demo-list-chevron");
+      if (chevron) chevron.classList.remove("rotate-180");
+      renderGoogleSignInButtons();
+      openModalById("login-modal");
+    }
+
+    function closeLoginModal() {
+      closeModalById("login-modal");
+    }
+
+    function mergeGuestCartIntoUser(user) {
+      if (GUEST_CART.length) {
+        user.cart.push(...GUEST_CART);
+        GUEST_CART = [];
+      }
+    }
+
+    async function submitLogin() {
+      const raw = document.getElementById("login-username").value.trim().toLowerCase();
+      const password = document.getElementById("login-password").value;
+      if (!/^[a-z0-9_]{3,20}$/.test(raw)) {
+        return showToast("帳號須為 3–20 碼英文字母、數字或底線");
+      }
+      if (!password) return showToast("請輸入密碼");
+      try {
+        const data = await api("/api/auth/login", { method: "POST", body: { username: raw, password } });
+        applySession(data);
+        closeLoginModal();
+        showToast(`歡迎回來，${ME.display_name}！`);
+        renderActiveView();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    function toggleDemoAccountList() {
+      const list = document.getElementById("demo-account-list");
+      const chevron = document.getElementById("demo-list-chevron");
+      const willOpen = list.classList.contains("hidden");
+      list.classList.toggle("hidden", !willOpen);
+      if (chevron) chevron.classList.toggle("rotate-180", willOpen);
+    }
+
+    async function quickDemoLogin(accountKey = "student01") {
+      try {
+        const data = await api("/api/auth/demo", { method: "POST", body: { account: accountKey } });
+        applySession(data);
+        closeLoginModal();
+        showToast(`已使用示範帳號（${ME.display_name}）登入`);
+        renderActiveView();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    // 三步驟註冊流程
+    function openRegisterModal() {
+      closeLoginModal();
+      regDraft = { username: "", password: "", name: "", birthday: "", phone: "", card: null };
+      ["reg-username", "reg-password", "reg-name", "reg-birthday", "reg-phone", "reg-card-number", "reg-card-expiry", "reg-card-cvv"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      setRegStepUi(1);
+      openModalById("register-modal");
+    }
+
+    function closeRegisterModal() {
+      closeModalById("register-modal");
+    }
+
+    function setRegStepUi(step) {
+      document.getElementById("reg-step-label").textContent = `步驟 ${step} / 3`;
+      [1, 2, 3].forEach(s => {
+        document.getElementById(`reg-step-${s}`).classList.toggle("hidden", s !== step);
+        const bar = document.getElementById(`reg-bar-${s}`);
+        bar.className = s <= step ? "h-1.5 rounded-full bg-brand" : "h-1.5 rounded-full bg-neutral-200";
+      });
+    }
+
+    function nextRegStep(step, skipCard = false) {
+      if (step === 2) {
+        const username = document.getElementById("reg-username").value.trim().toLowerCase();
+        const password = document.getElementById("reg-password").value;
+        const name = document.getElementById("reg-name").value.trim();
+        const birthday = document.getElementById("reg-birthday").value;
+        const phone = document.getElementById("reg-phone").value.trim();
+
+        if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+          return showToast("登入帳號須為 3–20 碼英數或底線");
+        }
+        if (password.length < 6) return showToast("密碼至少 6 碼");
+        if (!name) return showToast("請輸入真實姓名／顯示名稱");
+        if (!birthday) return showToast("請選擇出生日期");
+        if (!/^09\d{8}$/.test(phone)) return showToast("手機號碼格式須為 09 開頭共 10 碼");
+
+        regDraft.username = username;
+        regDraft.password = password;
+        regDraft.name = name;
+        regDraft.birthday = birthday;
+        regDraft.phone = phone;
+        setRegStepUi(2);
+      } else if (step === 3) {
+        if (!skipCard) {
+          const rawNum = document.getElementById("reg-card-number").value.replace(/\D/g, "");
+          const expiry = document.getElementById("reg-card-expiry").value.trim();
+          const cvv = document.getElementById("reg-card-cvv").value.trim();
+          if (rawNum.length < 15) return showToast("請輸入 15–16 碼信用卡號，或點下方跳過");
+          if (!/^\d{2}\/\d{2}$/.test(expiry)) return showToast("請輸入有效期限（MM/YY）");
+          if (cvv.length < 3) return showToast("請輸入 3–4 碼安全碼 CVV");
+          // 只保留卡別與末四碼送到伺服器，完整卡號與 CVV 不會離開這台裝置
+          regDraft.card = {
+            id: "card_" + Date.now(),
+            brand: detectCardBrand(rawNum) || "VISA",
+            last4: rawNum.slice(-4),
+            expiry
+          };
+        } else {
+          regDraft.card = null;
+        }
+        ["reg-card-number", "reg-card-expiry", "reg-card-cvv"].forEach(id => { document.getElementById(id).value = ""; });
+        setRegStepUi(3);
+      }
+    }
+
+    async function finishRegister(enableLocation) {
+      try {
+        const data = await api("/api/auth/register", {
+          method: "POST",
+          body: {
+            username: regDraft.username,
+            password: regDraft.password,
+            display_name: regDraft.name,
+            phone: regDraft.phone,
+            birthday: regDraft.birthday,
+            address: GUEST_ADDRESS,
+            card: regDraft.card
+          }
+        });
+        applySession(data);
+        regDraft.password = "";
+        closeRegisterModal();
+        showToast(`註冊完成！歡迎加入，${ME.display_name}`);
+        renderActiveView();
+      } catch (e) {
+        if (e.status === 409) setRegStepUi(1);
+        return showToast(e.message);
+      }
+
+      if (enableLocation && navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            if (!ME) return;
+            ME.address = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+            saveUsers("address");
+            renderActiveView();
+          },
+          () => {}
+        );
+      }
+    }
+
+    // ==========================================
+    // 12. Google 登入（Firebase 取得 ID Token → Python 後端驗證）
+    // ==========================================
+    async function sendGoogleTokenToServer(idToken, purpose) {
+      const data = await api("/api/auth/google", {
+        method: "POST",
+        body: { id_token: idToken, bind: purpose === "bind" }
+      });
+      applySession(data);
+      if (purpose === "bind") {
+        renderAccountModal();
+        showToast(`已繫結 Google 帳號：${ME.google_email}`);
+      } else {
+        closeLoginModal();
+        closeRegisterModal();
+        if (data.new_user) {
+          // 第一次用 Google 註冊：打開個人資料頁，請使用者補填手機與生日
+          renderActiveView();
+          openAccountModal("profile");
+          showToast(`Google 註冊成功，歡迎 ${ME.display_name}！請補填手機與生日`);
+          return;
+        }
+        showToast(`已透過 Google 登入：${ME.display_name}`);
+      }
+      renderActiveView();
+    }
+
+    // 把常見的 Google 登入錯誤翻成看得懂的中文
+    function explainGoogleError(e) {
+      const code = e && e.code;
+      const host = location.hostname;
+      if (code === "auth/unauthorized-domain") {
+        return host === "127.0.0.1"
+          ? "此網址未被 Firebase 允許，請改用 http://localhost:5000 開啟網站"
+          : `網域 ${host} 尚未加入 Firebase「Authorized domains」`;
+      }
+      if (code === "auth/popup-blocked") return "瀏覽器擋住了 Google 登入視窗，請允許此網站開啟彈出視窗";
+      if (code === "auth/network-request-failed") return "網路連線失敗，請確認網路";
+      if (code === "auth/operation-not-allowed") return "Firebase 尚未啟用 Google 登入方式";
+      return (code ? code + "：" : "") + (e && e.message ? e.message : "未知錯誤");
+    }
+
+    async function firebaseSignInClick(purpose) {
+      if (!window.FB) return showToast("Google 登入元件尚未載入，請檢查網路後重新整理");
+      googleModalPurpose = purpose || googleModalPurpose;
+      try { sessionStorage.setItem("foodorder_google_purpose", googleModalPurpose); } catch {}
+      try {
+        const idToken = await FB.signIn();
+        if (!idToken) return; // 改用整頁跳轉，回來後由 onGoogleRedirectToken 處理
+        await sendGoogleTokenToServer(idToken, googleModalPurpose);
+      } catch (e) {
+        if (e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request") return;
+        console.error("Google 登入失敗", e);
+        showToast("Google 登入失敗：" + explainGoogleError(e));
+      }
+    }
+
+    // 手機環境用「整頁跳轉」登入，回到網頁後會呼叫這裡
+    window.onGoogleRedirectToken = async function (idToken) {
+      let purpose = "login";
+      try { purpose = sessionStorage.getItem("foodorder_google_purpose") || "login"; } catch {}
+      try {
+        await sendGoogleTokenToServer(idToken, purpose);
+      } catch (e) {
+        showToast("Google 登入失敗：" + explainGoogleError(e));
+      }
+    };
+
+    function renderGoogleSignInButtons() {
+      const googleG = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
+      const mk = (id, purpose) => {
+        const c = document.getElementById(id);
+        if (!c) return;
+        c.innerHTML = `<button type="button" onclick="firebaseSignInClick('${purpose}')" class="w-full flex items-center justify-center gap-3 px-5 py-3 rounded-full border border-neutral-300 bg-white hover:bg-neutral-50 font-bold text-sm text-neutral-800">${googleG}<span>${purpose === "bind" ? "繫結我的 Google 帳號" : purpose === "register" ? "使用 Google 帳號註冊" : "使用 Google 帳號繼續"}</span></button>`;
+      };
+      mk("g-signin-btn-login", "login");
+      mk("g-signin-btn-register", "register");
+      const bind = document.getElementById("g-signin-btn-bind");
+      if (bind && !bind.classList.contains("hidden")) mk("g-signin-btn-bind", "bind");
+    }
+
+    // ==========================================
+    // 13. 個人資料設定與帳號管理 Modal
+    // ==========================================
+    function openAccountModal(tab = "profile") {
+      renderAccountModal();
+      switchAccountTab(tab);
+      openModalById("account-modal");
+    }
+
+    function closeAccountModal() {
+      closeModalById("account-modal");
+    }
+
+    function switchAccountTab(tab) {
+      document.getElementById("acc-panel-profile").classList.toggle("hidden", tab !== "profile");
+      document.getElementById("acc-panel-bindings").classList.toggle("hidden", tab !== "bindings");
+
+      const pTab = document.getElementById("acc-tab-profile");
+      const bTab = document.getElementById("acc-tab-bindings");
+      pTab.className = tab === "profile"
+        ? "pb-2.5 px-2 border-b-2 border-neutral-950 text-neutral-950 transition"
+        : "pb-2.5 px-2 border-b-2 border-transparent text-neutral-400 hover:text-neutral-700 transition";
+      bTab.className = tab === "bindings"
+        ? "pb-2.5 px-2 border-b-2 border-neutral-950 text-neutral-950 transition"
+        : "pb-2.5 px-2 border-b-2 border-transparent text-neutral-400 hover:text-neutral-700 transition";
+    }
+
+    function renderAccountModal() {
+      const u = getUser();
+      const accAvatarImg = document.getElementById("acc-modal-avatar-img");
+      const accAvatarDiv = document.getElementById("acc-modal-avatar");
+      if (u.google_picture) {
+        accAvatarImg.src = u.google_picture;
+        accAvatarImg.classList.remove("hidden");
+        accAvatarDiv.classList.add("hidden");
+      } else {
+        accAvatarImg.classList.add("hidden");
+        accAvatarDiv.classList.remove("hidden");
+        accAvatarDiv.textContent = (u.display_name || "U").slice(0, 1);
+      }
+      const handle = u.provider === "google" ? u.google_email : `@${u.username}`;
+      document.getElementById("acc-modal-sub").textContent = `${handle} · ${u.is_vip ? 'FoodOrder One 付費會員' : '一般會員'}`;
+
+      // 個人資料欄位
+      document.getElementById("prof-name").value = u.display_name || "";
+      document.getElementById("prof-phone").value = u.phone || "";
+      document.getElementById("prof-birthday").value = u.birthday || "";
+      document.getElementById("prof-address").value = u.address || "";
+      document.getElementById("prof-address-note").value = u.address_note || "";
+
+      // Google 繫結狀態
+      const gStatus = document.getElementById("acc-google-status");
+      const gEmail = document.getElementById("acc-google-email");
+      const gBtn = document.getElementById("acc-google-btn");
+      const gBindWrap = document.getElementById("g-signin-btn-bind");
+      if (u.google_email) {
+        gStatus.textContent = "已繫結";
+        gStatus.className = "text-xs font-bold text-emerald-700";
+        gEmail.textContent = u.google_email;
+        gBindWrap.classList.add("hidden");
+        gBtn.classList.toggle("hidden", u.provider === "google");
+        if (u.provider === "google") gEmail.textContent = `${u.google_email}（此帳號以 Google 建立，為主要登入方式）`;
+        gBtn.textContent = "解除 Google 繫結";
+        gBtn.className = "px-4 py-2 rounded-xl text-xs font-bold bg-red-50 text-red-600 hover:bg-red-100 transition";
+      } else {
+        gStatus.textContent = "尚未繫結";
+        gStatus.className = "text-xs font-bold text-neutral-400";
+        gEmail.textContent = "點擊下方 Google 按鈕即可繫結您的真實 Google 帳號";
+        googleModalPurpose = "bind";
+        gBindWrap.classList.remove("hidden");
+        gBtn.classList.add("hidden");
+        renderGoogleSignInButtons();
+      }
+
+      // 載具綁定狀態
+      const cStatus = document.getElementById("acc-carrier-status");
+      const cInput = document.getElementById("acc-carrier-input");
+      const cUnbind = document.getElementById("acc-carrier-unbind-btn");
+      cInput.value = u.carrier_code || "";
+      if (u.carrier_code) {
+        cStatus.textContent = `已綁定 ${u.carrier_code}`;
+        cStatus.className = "text-xs font-bold text-emerald-700";
+        cUnbind.classList.remove("hidden");
+      } else {
+        cStatus.textContent = "尚未綁定";
+        cStatus.className = "text-xs font-bold text-neutral-400";
+        cUnbind.classList.add("hidden");
+      }
+    }
+
+    function saveProfileSettings() {
+      const u = getUser();
+      const name = document.getElementById("prof-name").value.trim();
+      const phone = document.getElementById("prof-phone").value.trim();
+      const birthday = document.getElementById("prof-birthday").value;
+      const address = document.getElementById("prof-address").value.trim();
+      const address_note = document.getElementById("prof-address-note").value.trim();
+
+      if (!name) return showToast("姓名不可為空");
+      if (phone && !/^09\d{8}$/.test(phone)) return showToast("手機號碼格式須為 09 開頭共 10 碼");
+      if (!address) return showToast("請輸入預設外送地址");
+
+      u.display_name = name;
+      u.phone = phone;
+      u.birthday = birthday;
+      u.address = address;
+      u.address_note = address_note;
+      saveUsers("display_name", "phone", "birthday", "address", "address_note");
+      renderAccountModal();
+      renderHeader();
+      showToast("已儲存您的個人資料設定");
+    }
+
+    async function handleGoogleBindingAction() {
+      const u = getUser();
+      if (!u.google_email) return;
+      try {
+        const data = await api("/api/me/unbind_google", { method: "POST" });
+        ME = data.user;
+        serverVersion = data.version;
+        renderAccountModal();
+        renderHeader();
+        showToast("已解除 Google 帳號繫結");
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    function saveCarrierFromAccount() {
+      const code = document.getElementById("acc-carrier-input").value.trim().toUpperCase();
+      if (!isValidCarrier(code)) return showToast("載具格式錯誤，須為 / 開頭共 8 碼（例如 /AB12345）");
+      const u = getUser();
+      u.carrier_code = code;
+      document.getElementById("checkout-carrier-input").value = code;
+      saveUsers("carrier_code");
+      renderAccountModal();
+      showToast(`已綁定手機條碼載具 ${code}`);
+    }
+
+    function unbindCarrier() {
+      const u = getUser();
+      u.carrier_code = "";
+      document.getElementById("checkout-carrier-input").value = "";
+      saveUsers("carrier_code");
+      renderAccountModal();
+      showToast("已解除手機條碼載具綁定");
+    }
+
+    async function logoutUser() {
+      await flushSave();
+      clearInterval(syncTimer);
+      clearInterval(autoAdvanceTimer);
+      const toggle = document.getElementById("auto-advance-toggle");
+      if (toggle) toggle.checked = false;
+      clearSession();
+      promoCode = "";
+      highlightedOrderId = null;
+      document.getElementById("checkout-carrier-input").value = "";
+      closeAccountModal();
+      showToast("您已登出帳號");
+      renderActiveView();
+    }
+
+    // ==========================================
+    // 14. FoodOrder One 會員管理 Modal
+    // ==========================================
+    function openVipModal() {
+      if (!isLoggedIn()) {
+        showToast("請先登入會員後再管理或升級方案");
+        openLoginModal();
+        return;
+      }
+      const u = getUser();
+      const body = document.getElementById("vip-modal-body");
+      const actions = document.getElementById("vip-modal-actions");
+
+      if (u.is_vip) {
+        body.innerHTML = `
+          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold">
+            您目前已是 FoodOrder One 付費會員！
+          </div>
+          <ul class="list-disc pl-5 space-y-1 text-xs">
+            <li>所有合作餐廳外送免運（現省 $${PRICING.DELIVERY_FEE}/單）</li>
+            <li>免除平台服務費（現省 $${PRICING.SERVICE_FEE}/單）</li>
+            <li>專屬折扣碼：<strong>PRO85</strong>（85 折）、<strong>VIP50</strong>（現折 $50）</li>
+          </ul>
+        `;
+        actions.innerHTML = `
+          <button type="button" onclick="closeVipModal()" class="w-full py-3 rounded-full bg-neutral-950 text-white text-sm font-extrabold">繼續享有會員權益</button>
+          <button type="button" onclick="confirmCancelVip()" class="w-full py-2.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold">取消 One 會員訂閱（降回一般會員）</button>
+        `;
+      } else {
+        body.innerHTML = `
+          <p>只要每月 $120（期末展示免費體驗），立即享以下尊榮權益：</p>
+          <ul class="list-disc pl-5 space-y-1.5 text-xs text-neutral-700 font-medium">
+            <li>無限次 <strong>$0 外送費</strong>（原價 $${PRICING.DELIVERY_FEE}）</li>
+            <li>免收 <strong>$0 平台服務費</strong>（原價 $${PRICING.SERVICE_FEE}）</li>
+            <li>立即解鎖會員專屬折扣碼 <strong>PRO85</strong> 與 <strong>VIP50</strong></li>
+          </ul>
+        `;
+        actions.innerHTML = `
+          <button type="button" onclick="activateVip()" class="w-full py-3 rounded-full bg-brand hover:bg-brandDark text-neutral-950 text-sm font-extrabold">立即升級 FoodOrder One</button>
+          <button type="button" onclick="closeVipModal()" class="w-full py-2.5 rounded-full bg-neutral-100 text-neutral-600 text-xs font-bold">稍後再說</button>
+        `;
+      }
+      openModalById("vip-modal");
+    }
+
+    function closeVipModal() {
+      closeModalById("vip-modal");
+    }
+
+    function activateVip() {
+      const u = getUser();
+      u.is_vip = true;
+      saveUsers("is_vip");
+      closeVipModal();
+      showToast("恭喜升級為 FoodOrder One 尊榮會員！");
+      renderActiveView();
+    }
+
+    function confirmCancelVip() {
+      document.getElementById("vip-modal-body").innerHTML = `
+        <p class="font-bold text-red-600">確定要取消 FoodOrder One 訂閱嗎？</p>
+        <p class="text-xs text-neutral-500">取消後，下次結帳將恢復收取 $${PRICING.DELIVERY_FEE} 外送費與 $${PRICING.SERVICE_FEE} 平台服務費，且無法使用 PRO85 / VIP50 折扣碼。</p>
+      `;
+      document.getElementById("vip-modal-actions").innerHTML = `
+        <button type="button" onclick="cancelVip()" class="w-full py-3 rounded-full bg-red-600 hover:bg-red-700 text-white text-sm font-extrabold">確定取消訂閱</button>
+        <button type="button" onclick="openVipModal()" class="w-full py-2.5 rounded-full bg-neutral-100 text-neutral-700 text-xs font-bold">保留我的會員資格</button>
+      `;
+    }
+
+    function cancelVip() {
+      const u = getUser();
+      u.is_vip = false;
+      saveUsers("is_vip");
+      closeVipModal();
+      showToast("已切換回一般會員");
+      renderActiveView();
+    }
+
+    // 初始化：有通行證就向 Python 伺服器取回會員資料
+    async function boot() {
+      switchTab("home");
+      renderGoogleSignInButtons();
+      if (!SESSION_TOKEN) return;
+      setSyncBadge("正在從雲端載入會員資料…");
+      try {
+        const data = await api("/api/me");
+        ME = data.user;
+        serverVersion = data.version;
+        startSyncLoop();
+        setSyncBadge("Python Flask 雲端資料庫 · 電腦／手機即時同步");
+        renderActiveView();
+      } catch (e) {
+        if (e.status !== 401) showToast(e.message);
+        setSyncBadge("Python Flask 雲端資料庫 · 電腦／手機即時同步");
+      }
+    }
+    boot();
+  </script>
+
+  <!-- PWA：在 HTTPS（GitHub Pages）環境註冊 Service Worker -->
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js", { scope: "/" })
+          .then((registration) => {
+            console.log("FoodOrder Service Worker 已註冊：", registration.scope);
+          })
+          .catch((error) => {
+            console.error("FoodOrder Service Worker 註冊失敗：", error);
+          });
+      });
+    }
+  </script>
+</body>
+</html>

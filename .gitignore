@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+foodorder.db
+.env
+.venv/
+venv/
+*.keystore
