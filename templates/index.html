@@ -74,7 +74,7 @@
     };
 
     // 提前定義圖片錯誤兜底函式，避免任何 <img> 在主腳本載入前報錯
-    const FALLBACK_IMG = "https://placehold.co/800x450/f5f5f5/737373?text=FoodOrder";
+    const FALLBACK_IMG = "/images/placeholder.svg"; // 圖片載入失敗時改用專案內建的替代圖
     function handleImgError(el) {
       if (!el || el.dataset.fallbackApplied) return;
       el.dataset.fallbackApplied = "1";

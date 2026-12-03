@@ -24,7 +24,7 @@
   <header>
     <small>FOODORDER · PYTHON FLASK + {{ database }}</small>
     <h1 style="margin:6px 0 0">美味快點 後台即時統計</h1>
-    <p style="margin:6px 0 0;color:#a3a3a3">此頁由 Python（Flask + Jinja2 樣板）直接從資料庫產生，每 10 秒自動更新</p>
+    <p style="margin:6px 0 0;color:#a3a3a3">此頁由 Python（Flask + Jinja2 樣板）直接從資料庫產生，每 10 秒自動更新。標示「示範資料」的是系統啟動時自動建立的範例訂單。</p>
   </header>
   <main>
     <div class="cards">
@@ -39,7 +39,7 @@
       <tr><th>訂單編號</th><th>時間</th><th>會員</th><th>餐點</th><th>方式</th><th>狀態</th><th>金額</th></tr>
       {% for o in s.recent %}
       <tr>
-        <td style="font-family:monospace">{{ o.order_id }}</td>
+        <td style="font-family:monospace">{{ o.order_id }}{% if o.order_id.startswith("ORD-DEMO") %}<br><span class="tag" style="background:#fef3c7;color:#92400e">示範資料</span>{% endif %}</td>
         <td>{{ o.created_at }}</td>
         <td>{{ o.uid[:14] }}</td>
         <td>{% for it in o["items"] %}{{ it.name }} ×{{ it.qty }}<br>{% endfor %}</td>

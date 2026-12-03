@@ -392,6 +392,29 @@ def dashboard():  # 後台函式
                            database="PostgreSQL" if db.IS_PG else "SQLite")  # 顯示目前使用的資料庫種類
 
 
+IMAGE_DIR = os.path.join(BASE_DIR, "static", "images")  # 自備圖片資料夾：static/images
+IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")  # 支援的圖片副檔名
+
+
+def use_local_images():  # 定義函式：有本機圖片就優先使用，取代外部網址（ImgBB 等）
+    """把圖片命名為「餐點代號.jpg」（例如 m702.jpg）或「餐廳代號.jpg」（例如 r7.jpg，當餐廳封面）放進 static/images，
+    啟動時 Python 會自動改用本機圖片，載入更快、也不會因外部圖床刪圖而消失。"""
+    if not os.path.isdir(IMAGE_DIR):  # 資料夾不存在
+        return 0  # 不處理
+    files = {os.path.splitext(f)[0]: f for f in os.listdir(IMAGE_DIR) if f.lower().endswith(IMAGE_EXTS)}  # 建立「代號 → 檔名」對照表
+    count = 0  # 計算替換了幾張
+    for r in CATALOG["RESTAURANTS"]:  # 逐一處理每家餐廳
+        if r["id"] in files:  # 有餐廳封面圖（例如 r7.jpg）
+            r["cover"] = "/images/" + files[r["id"]]  # 改用本機封面
+            count += 1  # 計數 +1
+        for m in r.get("menu", []):  # 逐一處理每道餐點
+            if m["id"] in files:  # 有這道餐點的圖（例如 m702.jpg）
+                m["img"] = "/images/" + files[m["id"]]  # 改用本機圖片
+                count += 1  # 計數 +1
+    return count  # 回傳替換數量
+
+
+print(f"[FoodOrder] 使用本機圖片 {use_local_images()} 張")  # 啟動時套用本機圖片，並在紀錄（Logs）中顯示數量
 db.init_db(app)  # 程式啟動時：建立資料表與示範帳號
 
 if __name__ == "__main__":  # 只有直接執行 python app.py 時才進入（雲端用 gunicorn 啟動不會進來）
