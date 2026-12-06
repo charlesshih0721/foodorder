@@ -9,6 +9,9 @@
     body { font-family: system-ui, "Noto Sans TC", sans-serif; margin: 0; background: #f5f5f5; color: #171717; }
     header { background: #0a0a0a; color: #fff; padding: 20px 28px; }
     header small { color: #06C167; font-weight: 700; }
+    .topnav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 14px; font-size: 14px; font-weight: 700; color: #d4d4d4; }
+    .topnav a { color: #fff; text-decoration: none; padding: 6px 14px; border-radius: 99px; background: #262626; }
+    .topnav a:focus-visible { outline: 3px solid #06C167; outline-offset: 2px; }
     main { max-width: 1100px; margin: 0 auto; padding: 24px; }
     .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
     .card { background: #fff; border-radius: 16px; padding: 18px 20px; border: 1px solid #e5e5e5; }
@@ -66,6 +69,10 @@
 </head>
 <body>
   <header>
+    <nav class="topnav">
+      <a href="/">← 回到網站</a>
+      <span>👑 管理員：{{ admin_name }}</span>
+    </nav>
     <small>FOODORDER · PYTHON FLASK + {{ database }}</small>
     <h1 style="margin:6px 0 0">美味快點 後台即時統計</h1>
     <p style="margin:6px 0 0;color:#a3a3a3">此頁由 Python（Flask + Jinja2 樣板）直接從資料庫產生，每 10 秒自動更新。標示「示範資料」的是系統啟動時自動建立的範例訂單。</p>
@@ -145,7 +152,6 @@
 
     <!-- 訂單篩選：先用下拉選單選欄位，再輸入條件（由 Python 的 db.search_orders() 查詢資料庫） -->
     <form id="order-filter" method="get" action="/dashboard" class="filter">
-      <input type="hidden" name="key" value="{{ admin_key }}" />
       <label class="f-field">
         <span>篩選欄位</span>
         <select id="f-field" name="field">
@@ -192,7 +198,7 @@
 
       <div class="f-actions">
         <button type="submit" class="f-btn">篩選</button>
-        {% if filtering %}<a class="f-clear" href="/dashboard?key={{ admin_key|urlencode }}">清除篩選</a>{% endif %}
+        {% if filtering %}<a class="f-clear" href="/dashboard">清除篩選</a>{% endif %}
       </div>
     </form>
 

@@ -35,6 +35,25 @@ def read_token(token):  # 定義函式：驗證通行證並取出會員 id
         return None  # 回傳 None 代表無效
 
 
+ADMIN_COOKIE = "fo_admin"  # 後台通行證的 Cookie 名稱
+ADMIN_TOKEN_MAX_AGE = 60 * 60 * 12  # 後台通行證有效 12 小時
+
+
+def _admin_serializer():  # 定義函式：後台通行證專用的簽章器
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="foodorder-admin")  # 用不同的 salt，一般會員通行證不能拿來當後台通行證
+
+
+def issue_admin_token(uid):  # 定義函式：簽發後台通行證
+    return _admin_serializer().dumps({"uid": uid})  # 把管理員 id 加上簽章與時間
+
+
+def read_admin_token(token):  # 定義函式：驗證後台通行證，回傳管理員 id
+    try:  # 嘗試驗證
+        return _admin_serializer().loads(token or "", max_age=ADMIN_TOKEN_MAX_AGE).get("uid")  # 簽章正確且沒過期才回傳
+    except (BadSignature, SignatureExpired):  # 被竄改或已過期
+        return None  # 無效
+
+
 def current_uid():  # 定義函式：從這次請求取得目前登入的會員 id
     header = request.headers.get("Authorization", "")  # 讀取 HTTP 標頭 Authorization
     if header.startswith("Bearer "):  # 格式必須是「Bearer 通行證」

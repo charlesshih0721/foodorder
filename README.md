@@ -46,7 +46,8 @@
 | GET | `/api/sync` | 取得資料版本號（雙端同步用） |
 | POST | `/api/orders` | 結帳（伺服器重新計價，不信任前端金額） |
 | POST | `/api/orders/<id>/advance`、`/review` | 推進訂單狀態、評價 |
-| GET | `/dashboard?key=ADMIN_KEY` | 後台統計 |
+| GET | `/dashboard` | 後台統計（只有管理員帳號能進入） |
+| POST | `/api/admin/session` | 管理員按「後台管理」時取得後台通行證 |
 
 ---
 
@@ -57,7 +58,7 @@ pip install -r requirements.txt
 python app.py
 ```
 打開 http://127.0.0.1:5000 ，用「一鍵使用示範帳號登入」即可測試。
-後台：http://127.0.0.1:5000/dashboard?key=demo
+後台：用 `teacher` / `teacher` 登入網站後，點右上角「後台管理」
 測試：`python -m unittest discover tests -v`
 
 > 本機也能測 Google 登入：Firebase 預設已允許 `localhost`。
@@ -94,7 +95,7 @@ git push -u origin main
    path = "/home/<你的帳號>/foodorder"
    sys.path.insert(0, path)
    os.environ["SECRET_KEY"] = "換成一串隨機文字"
-   os.environ["ADMIN_KEY"] = "demo"
+   os.environ["ADMIN_PASSWORD"] = "teacher"
    from app import app as application
    ```
 4. 按 Reload，網址為 `https://<你的帳號>.pythonanywhere.com`。
@@ -122,14 +123,14 @@ APK 內部使用 Chrome 核心（Trusted Web Activity），所以 Google 登入�
 1. 電腦網頁與手機 APK 用**同一個 Google 帳號**（或同一個示範帳號）登入。
 2. 電腦加一份大麥克到購物車 → 約 4 秒內手機購物車也出現。
 3. 手機結帳 → 電腦「歷史訂單與追蹤」出現同一張訂單；在電腦按「推進下一階段」→ 手機進度同步更新。
-4. 打開 `/dashboard?key=demo` 看所有訂單即時統計。
+4. 用管理員帳號登入，點「後台管理」看所有訂單即時統計。
 
 ## 安全設計重點（可放簡報）
 - **伺服器端計價**：前端送來的價格一律不採用，由 `pricing.py` 依菜單重算（測試 `test_server_side_pricing_ignores_tampered_price`）。
 - **Google Token 由後端驗證**：前端無法偽造 Google 身分。
 - **密碼雜湊**：使用 Werkzeug `generate_password_hash`，資料庫不存明碼。
 - **信用卡只存末四碼**：完整卡號與 CVV 不會送到伺服器。
-- 正式上線請務必設定 `SECRET_KEY` 與 `ADMIN_KEY` 環境變數。
+- 正式上線請務必設定 `SECRET_KEY` 與 `ADMIN_PASSWORD` 環境變數。
 
 ## 環境變數
 
@@ -137,6 +138,8 @@ APK 內部使用 Chrome 核心（Trusted Web Activity），所以 Google 登入�
 |---|---|
 | `SECRET_KEY` | 簽發會員通行證用的密鑰（必設） |
 | `DATABASE_URL` | PostgreSQL 連線字串；沒設就用 SQLite |
-| `ADMIN_KEY` | 後台 `/dashboard` 密碼，預設 `demo` |
+| `ADMIN_USERNAME` | 管理員帳號名稱，預設 `teacher` |
+| `ADMIN_PASSWORD` | （選填）管理員密碼，沒設定就是 `teacher` |
+| `ADMIN_EMAILS` | （選填）也當管理員的 Google 信箱，逗號分隔 |
 | `ANDROID_PACKAGE`、`ANDROID_SHA256` | APK 驗證（PWABuilder 產生） |
 | `FIREBASE_API_KEY` 等 | 預設為原本的 `foodorder-961f8` 專案 |

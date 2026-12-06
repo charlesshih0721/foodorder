@@ -173,6 +173,11 @@ UPDATABLE = {"display_name", "phone", "birthday", "address", "address_note", "is
              "google_uid", "google_email", "google_picture"}  # 白名單第 3 行：密碼、uid 等欄位不在名單內，不能被改
 
 
+def set_password_and_provider(uid, password_hash, provider):  # 定義函式：直接設定密碼雜湊與帳號類型（只給管理員帳號使用）
+    q("UPDATE users SET password_hash = ?, provider = ?, updated_at = ? WHERE uid = ?",  # 更新兩個欄位的 SQL
+      (password_hash, provider, now_str(), uid), commit=True)  # 傳入參數並提交
+
+
 def update_user(uid, **fields):  # 定義函式：修改會員資料
     """更新欄位並把 version + 1，其他裝置輪詢時就會發現資料變了。"""
     sets, vals = [], []  # 準備 SQL 的 SET 片段與對應值

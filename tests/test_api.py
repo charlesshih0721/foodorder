@@ -106,6 +106,25 @@ class FoodOrderApiTest(unittest.TestCase):  # 定義測試類別，每個 test_ 
         self.assertEqual(saved["status_index"], 3)  # 確認已完成
         self.assertEqual(saved["store_review"]["rating"], 4)  # 確認評價已儲存
 
+    def test_admin_only_dashboard(self):  # 測試：只有管理員帳號能進後台
+        self.assertEqual(self.c.get("/dashboard").status_code, 403)  # 沒登入 → 403
+        self.assertEqual(self.c.get("/dashboard?key=demo").status_code, 403)  # 舊的網址密碼已經無效
+        tok = self.login_demo()  # 一般會員登入
+        self.assertFalse(self.c.get("/api/me", headers=self.auth(tok)).get_json()["user"]["is_admin"])  # 一般會員不是管理員
+        self.assertEqual(self.c.post("/api/admin/session", headers=self.auth(tok)).status_code, 403)  # 一般會員申請後台 → 403
+        self.assertEqual(self.c.post("/api/auth/register", json={"username": "teacher", "password": "x123456",  # 一般人想註冊 teacher 這個名稱
+                                                            "display_name": "冒充", "phone": "0911111111"}).status_code, 409)  # → 409 不允許
+        r = self.c.post("/api/auth/login", json={"username": "teacher", "password": "teacher"})  # 管理員登入（帳號 teacher、密碼 teacher）
+        self.assertEqual(r.status_code, 200)  # 登入成功
+        admin_tok = r.get_json()["token"]  # 取得通行證
+        self.assertTrue(r.get_json()["user"]["is_admin"])  # 前端會看到 is_admin = True
+        self.assertEqual(self.c.post("/api/admin/session", headers=self.auth(admin_tok)).status_code, 200)  # 申請後台通行證成功（存成 Cookie）
+        page = self.c.get("/dashboard")  # 帶著 Cookie 打開後台
+        self.assertEqual(page.status_code, 200)  # 可以進入
+        self.assertIn("系統管理員", page.get_data(as_text=True))  # 右上角顯示管理員名稱
+        self.c.post("/api/admin/logout")  # 登出
+        self.assertEqual(self.c.get("/dashboard").status_code, 403)  # 登出後就進不去了
+
     def test_validation(self):  # 測試：伺服器會檢查資料格式
         tok = self.login_demo()  # 登入
         self.assertEqual(self.c.patch("/api/me", headers=self.auth(tok), json={"phone": "123"}).status_code, 400)  # 錯誤電話 → 400

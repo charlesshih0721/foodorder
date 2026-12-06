@@ -132,6 +132,12 @@
 
       <!-- 右側功能列 -->
       <div class="flex items-center gap-2">
+        <!-- 管理員專用：後台管理按鈕（只有管理員登入時才顯示） -->
+        <button id="admin-btn" type="button" onclick="openAdminDashboard()" class="hidden items-center gap-1.5 px-3.5 py-2 rounded-full bg-neutral-950 hover:bg-neutral-800 text-white text-xs sm:text-sm font-bold transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18"/><path stroke-linecap="round" stroke-linejoin="round" d="m7 15 4-4 3 3 5-6"/></svg>
+          <span>後台管理</span>
+        </button>
+
         <!-- 會員方案按鈕 -->
         <button id="vip-badge-btn" type="button" onclick="openVipModal()" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition"></button>
 
@@ -923,7 +929,10 @@
       </div>
 
       <div class="p-4 border-t border-neutral-100 flex justify-between items-center safe-bottom">
-        <button type="button" onclick="logoutUser()" class="text-xs font-bold text-red-600 hover:underline">登出目前帳號</button>
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="logoutUser()" class="text-xs font-bold text-red-600 hover:underline">登出目前帳號</button>
+          <button id="acc-admin-btn" type="button" onclick="openAdminDashboard()" class="hidden text-xs font-bold text-neutral-950 underline">進入後台管理</button>
+        </div>
         <button type="button" onclick="closeAccountModal()" class="px-5 py-2 rounded-full bg-neutral-100 hover:bg-neutral-200 text-xs font-bold">關閉</button>
       </div>
     </div>
@@ -1350,6 +1359,13 @@
         guestIcon.classList.remove("hidden");
         nameLabel.textContent = "登入";
       }
+
+      // 管理員才看得到「後台管理」按鈕
+      const adminBtn = document.getElementById("admin-btn");
+      const showAdmin = Boolean(logged && u.is_admin);
+      adminBtn.classList.toggle("hidden", !showAdmin);
+      adminBtn.classList.toggle("inline-flex", showAdmin);
+      document.getElementById("acc-admin-btn").classList.toggle("hidden", !showAdmin);
 
       const totalQty = u.cart.reduce((acc, item) => acc + item.qty, 0);
       document.getElementById("cart-count-badge").textContent = totalQty;
@@ -3338,8 +3354,19 @@
       showToast("已解除手機條碼載具綁定");
     }
 
+    // 管理員：向 Python 申請後台通行證（存成 Cookie），再前往後台
+    async function openAdminDashboard() {
+      try {
+        const data = await api("/api/admin/session", { method: "POST" });
+        location.href = data.url || "/dashboard";
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
     async function logoutUser() {
       await flushSave();
+      try { await fetch("/api/admin/logout", { method: "POST" }); } catch {} // 清除後台通行證
       clearInterval(syncTimer);
       clearInterval(autoAdvanceTimer);
       const toggle = document.getElementById("auto-advance-toggle");
@@ -3467,4 +3494,4 @@
     }
   </script>
 </body>
-</html>
+</html>

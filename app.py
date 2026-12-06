@@ -20,12 +20,13 @@ import string  # 匯入 string：取得英文字母與數字字元表
 import time  # 匯入 time：取得目前時間（訂單編號、信用卡 id）
 from collections import deque  # 匯入 deque：固定長度的清單，用來保存最近的請求紀錄
 
-from flask import Flask, abort, g, jsonify, render_template, request, send_from_directory  # 匯入 Flask 各種工具
+from flask import Flask, g, jsonify, make_response, render_template, request, send_from_directory  # 匯入 Flask 各種工具
 from werkzeug.security import check_password_hash, generate_password_hash  # 匯入密碼雜湊工具：密碼不以明碼儲存
 
 import db  # 匯入自己寫的資料庫模組 db.py
-from auth import (GoogleTokenError, current_uid, issue_token, login_required,  # 匯入自己寫的登入模組 auth.py（第 1 行）
-                  verify_google_id_token)  # 匯入 auth.py（第 2 行）
+from auth import (ADMIN_COOKIE, ADMIN_TOKEN_MAX_AGE, GoogleTokenError, current_uid,  # 匯入自己寫的登入模組 auth.py（第 1 行）
+                  issue_admin_token, issue_token, login_required, read_admin_token,  # 匯入 auth.py（第 2 行）
+                  verify_google_id_token)  # 匯入 auth.py（第 3 行）
 from pricing import CATALOG, RESTAURANTS, calculate_totals, reprice_cart  # 匯入自己寫的計價模組 pricing.py
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))  # 這支程式所在的資料夾路徑
@@ -43,6 +44,9 @@ FIREBASE_CONFIG = {  # 前端 Google 登入要用的 Firebase 設定（會注入
     "projectId": os.environ.get("FIREBASE_PROJECT_ID", "foodorder-961f8"),  # 專案 id
     "appId": os.environ.get("FIREBASE_APP_ID", "1:951630686433:web:00a932303f555f1c5bafa0"),  # 應用程式 id
 }  # 字典結束
+
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "teacher").strip().lower()  # 管理員帳號名稱（預設 teacher）
+ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}  # 也可以指定某些 Google 帳號為管理員（逗號分隔）
 
 USERNAME_RE = re.compile(r"^[a-z0-9_]{3,20}$")  # 帳號格式：3～20 碼小寫英文、數字、底線
 PHONE_RE = re.compile(r"^09\d{8}$")  # 手機格式：09 開頭共 10 碼
@@ -115,7 +119,16 @@ def full_user(uid):  # 定義函式：取得完整會員資料（含歷史訂單
     if not u:  # 會員不存在
         return None  # 回傳 None
     u["orders"] = db.list_orders(uid)  # 加上這位會員的所有訂單
+    u["is_admin"] = is_admin(u)  # 告訴前端是不是管理員（決定要不要顯示「後台管理」按鈕）
     return u  # 回傳完整會員資料
+
+
+def is_admin(user):  # 定義函式：判斷某位會員是不是管理員
+    if not user:  # 沒有會員資料
+        return False  # 不是
+    if user.get("provider") == "admin":  # 由系統建立的管理員帳號（帳號類型 admin，一般註冊無法取得）
+        return True  # 是管理員
+    return bool(user.get("google_email")) and user["google_email"].lower() in ADMIN_EMAILS  # 或是被指定為管理員的 Google 帳號
 
 
 def session_response(uid, status=200):  # 定義函式：登入成功時的回應
@@ -185,6 +198,8 @@ def register():  # 註冊函式
         return err("帳號須為 3–20 碼英數或底線")  # 回傳錯誤
     if username.startswith("g_"):  # g_ 開頭保留給 Google 帳號
         return err("帳號不可以 g_ 開頭")  # 回傳錯誤
+    if username == ADMIN_USERNAME:  # 管理員帳號名稱保留，不能被一般人註冊
+        return err("此帳號名稱保留給系統使用，請換一個", 409, "exists")  # 回傳錯誤
     if len(password) < 6:  # 密碼太短
         return err("密碼至少 6 碼")  # 回傳錯誤
     if not name:  # 沒填名稱
@@ -343,6 +358,33 @@ def unbind_google():  # 解除繫結函式
 
 
 # ======================================================
+# 管理員：從一般網站進入後台
+# ======================================================
+def secure_request():  # 定義函式：判斷這次連線是不是 HTTPS（Render 會在前面幫忙處理 HTTPS）
+    return request.is_secure or request.headers.get("X-Forwarded-Proto", "") == "https"  # 直接 HTTPS，或經過 Render 轉送的 HTTPS
+
+
+@app.post("/api/admin/session")  # POST /api/admin/session：管理員按「後台管理」時呼叫
+@login_required  # 必須先登入
+def admin_session():  # 開啟後台函式
+    if not is_admin(db.get_user(g.uid)):  # 不是管理員
+        return err("只有管理員帳號可以進入後台", 403, "forbidden")  # 回傳 403 禁止
+    resp = jsonify(ok=True, url="/dashboard")  # 回傳成功與後台網址
+    resp.set_cookie(  # 在瀏覽器存一個「後台通行證」Cookie，打開 /dashboard 時瀏覽器會自動帶上
+        ADMIN_COOKIE, issue_admin_token(g.uid), max_age=ADMIN_TOKEN_MAX_AGE,  # Cookie 名稱、簽章過的內容、12 小時有效
+        httponly=True, samesite="Lax", secure=secure_request(), path="/",  # httponly：網頁的 JavaScript 讀不到，比較安全
+    )  # set_cookie 結束
+    return resp  # 回傳回應
+
+
+@app.post("/api/admin/logout")  # POST /api/admin/logout：登出時清掉後台通行證
+def admin_logout():  # 清除後台通行證函式
+    resp = jsonify(ok=True)  # 回傳成功
+    resp.delete_cookie(ADMIN_COOKIE, path="/")  # 刪除 Cookie
+    return resp  # 回傳回應
+
+
+# ======================================================
 # 訂單
 # ======================================================
 def new_order_id():  # 定義函式：產生不重複的訂單編號
@@ -443,9 +485,10 @@ def review_order(order_id):  # 評價函式
 # ======================================================
 @app.get("/dashboard")  # GET /dashboard：後台統計頁
 def dashboard():  # 後台函式
-    key = os.environ.get("ADMIN_KEY", "demo")  # 讀取後台密碼，預設 demo
-    if request.args.get("key") != key:  # 網址 ?key= 與密碼不符
-        abort(403)  # 回傳 403 禁止存取
+    admin_uid = read_admin_token(request.cookies.get(ADMIN_COOKIE))  # 從 Cookie 讀出後台通行證，驗證後取得管理員 id
+    admin = db.get_user(admin_uid) if admin_uid else None  # 讀取這位管理員的資料
+    if not is_admin(admin):  # 沒有通行證、通行證無效，或已經不是管理員
+        return render_template("admin_denied.html"), 403  # 顯示「請用管理員帳號登入」頁面
     f = {k: request.args.get(k, "").strip() for k in ("field", "q", "from", "to", "min", "max")}  # 讀取網址上的篩選條件
     filtering = f["field"] in db.ORDER_SEARCH_FIELDS  # 是否有選擇篩選欄位
     orders = db.search_orders(f["field"], f["q"], f["from"], f["to"], f["min"], f["max"]) if filtering else None  # 有篩選才查詢
@@ -462,7 +505,7 @@ def dashboard():  # 後台函式
                            members=db.list_members(),  # 傳入會員清單（點「會員人數」卡片時顯示）
                            orders=orders if filtering else db.search_orders(limit=20),  # 訂單表：有篩選顯示結果，沒有就顯示最新 20 筆
                            filtering=filtering, f=f, search_fields=db.ORDER_SEARCH_FIELDS,  # 篩選狀態、目前條件、下拉選單選項
-                           admin_key=request.args.get("key", ""))  # 後台密碼（篩選表單送出時要帶著）
+                           admin_name=admin["display_name"])  # 目前登入的管理員名稱（顯示在後台右上角）
 
 
 IMAGE_DIR = os.path.join(BASE_DIR, "static", "images")  # 自備圖片資料夾：static/images
@@ -489,6 +532,22 @@ def use_local_images():  # 定義函式：有本機圖片就優先使用，取�
 
 print(f"[FoodOrder] 使用本機圖片 {use_local_images()} 張")  # 啟動時套用本機圖片，並在紀錄（Logs）中顯示數量
 db.init_db(app)  # 程式啟動時：建立資料表與示範帳號
+
+
+def seed_admin_account():  # 定義函式：建立（或更新）管理員帳號
+    """預設帳號 teacher、密碼 teacher；想換密碼時，在 Render 設定環境變數 ADMIN_PASSWORD 即可，不用改程式。"""
+    password = os.environ.get("ADMIN_PASSWORD", "").strip() or "teacher"  # 讀取管理員密碼，沒設定就用 teacher
+    with app.app_context():  # 進入 Flask 環境才能使用資料庫
+        pw_hash = generate_password_hash(password)  # 密碼加密成雜湊
+        if db.user_exists(ADMIN_USERNAME):  # 帳號已存在
+            db.set_password_and_provider(ADMIN_USERNAME, pw_hash, "admin")  # 更新密碼（改了環境變數就會換密碼）並確保是管理員
+        else:  # 帳號不存在
+            db.create_user(ADMIN_USERNAME, "系統管理員", provider="admin", password_hash=pw_hash)  # 建立管理員帳號
+        db.close_db()  # 關閉資料庫連線
+    print(f"[FoodOrder] 管理員帳號已就緒：{ADMIN_USERNAME}")  # 顯示在 Logs
+
+
+seed_admin_account()  # 程式啟動時建立管理員帳號
 
 if __name__ == "__main__":  # 只有直接執行 python app.py 時才進入（雲端用 gunicorn 啟動不會進來）
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=True)  # 啟動開發用伺服器，預設 port 5000，debug 模式會自動重新載入
